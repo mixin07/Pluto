@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+:root {
+  --bg-light: #E4E3DF;
+  --text-navy: #1B1F3B;
+  --bg-dark-navy: #10143A;
+  --accent-mint: #A9D9D4;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  background-color: #E4E3DF;
+  color: #1B1F3B;
+}
+
+.font-space {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.font-jakarta {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+h1, h2, h3, .font-heading {
+  font-family: 'Space Grotesk', sans-serif;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #E4E3DF;
+}
+::-webkit-scrollbar-thumb {
+  background: #1B1F3B;
+  border-radius: 3px;
+}
+
+/* Primary Pill Button (Light Register) */
+.btn-pill-navy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.75rem;
+  border-radius: 9999px;
+  background-color: #1B1F3B;
+  color: #FFFFFF;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 14px rgba(27, 31, 59, 0.2);
+}
+
+.btn-pill-navy:hover {
+  background-color: #0F1226;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(27, 31, 59, 0.3);
+}
+
+.btn-pill-navy .icon-badge {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  color: #1B1F3B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease;
+}
+
+.btn-pill-navy:hover .icon-badge {
+  transform: translate(2px, -2px);
+}
+
+/* Inverted Pill Button (Dark Register) */
+.btn-pill-white {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.75rem;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  color: #10143A;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.btn-pill-white:hover {
+  background-color: #F4F4F0;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.btn-pill-white .icon-badge {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background-color: #10143A;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease;
+}
+
+.btn-pill-white:hover .icon-badge {
+  transform: translate(2px, -2px);
+}
+
+/* Minimal Underline Input for Contact Form */
+.input-underline {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid rgba(27, 31, 59, 0.25);
+  padding: 0.85rem 0;
+  color: #1B1F3B;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.95rem;
+  transition: border-color 0.25s ease;
+}
+
+.input-underline:focus {
+  outline: none;
+  border-bottom-color: #1B1F3B;
+}
+
+.input-underline::placeholder {
+  color: rgba(27, 31, 59, 0.4);
+}
+
+/* Vertical Side Accent Tab */
+.side-accent-tab {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+/* Metallic gradient for Orbital rings */
+.metallic-ring-gradient {
+  background: linear-gradient(135deg, #B8BCC4 0%, #8A8E98 50%, #6B6F7A 100%);
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 35s linear infinite;
+}
