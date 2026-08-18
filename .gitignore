@@ -1,0 +1,19 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Next.js & Build outputs
+.next
+dist
+build
+tsconfig.tsbuildinfo
+
+# Environment & Temp
+.env
+.env.local
+.env.production
+.tempmediaStorage
+
+# IDE & OS
+.DS_Store
+Thumbs.db

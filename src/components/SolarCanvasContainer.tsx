@@ -7,18 +7,17 @@ interface SolarCanvasContainerProps {
 
 const MILESTONES = [
   { name: 'SUN', text: 'EVERYTHING STARTS WITH AN IDEA', percent: 0 },
-  { name: 'MERCURY', text: 'MOVE FAST', percent: 10 },
-  { name: 'VENUS', text: 'MAKE IT BEAUTIFUL', percent: 20 },
-  { name: 'EARTH', text: 'BUILD FOR PEOPLE', percent: 30 },
-  { name: 'MARS', text: 'TURN IDEAS INTO ACTION', percent: 40 },
-  { name: 'JUPITER', text: 'THINK BIGGER', percent: 50 },
-  { name: 'SATURN', text: 'BUILD WITH PURPOSE', percent: 60 },
-  { name: 'URANUS', text: 'BREAK THE PATTERN', percent: 70 },
-  { name: 'NEPTUNE', text: 'GO BEYOND THE EXPECTED', percent: 80 },
-  { name: 'DEEP SPACE', text: "THERE'S ALWAYS MORE TO EXPLORE", percent: 90 },
+  { name: 'MERCURY', text: 'MOVE FAST & BUILD WITH INTENT', percent: 10 },
+  { name: 'VENUS', text: 'MAKE IT UNFORGETTABLE & BEAUTIFUL', percent: 20 },
+  { name: 'EARTH', text: 'DESIGN FOR HUMAN CONNECTIONS', percent: 30 },
+  { name: 'MARS', text: 'TURN AMBITIOUS IDEAS INTO ACTION', percent: 40 },
+  { name: 'JUPITER', text: 'THINK BIGGER THAN CONVENTION', percent: 50 },
+  { name: 'SATURN', text: 'CRAFT WITH MASTERY & PURPOSE', percent: 60 },
+  { name: 'URANUS', text: 'BREAK PATTERNS & ORDINARY RULES', percent: 70 },
+  { name: 'NEPTUNE', text: 'GO BEYOND THE EXPECTED HORIZONS', percent: 80 },
+  { name: 'PLUTO', text: 'WELCOME TO PLUTO\n↓\nA PLACE WHERE IDEAS ORBIT', percent: 90 },
 ];
 
-// Start frame directly at Sun (skipping initial black scene frames 0-14)
 const START_FRAME = 14;
 const TOTAL_FRAMES = 240;
 const ACTIVE_FRAME_COUNT = TOTAL_FRAMES - START_FRAME;
@@ -26,19 +25,16 @@ const ACTIVE_FRAME_COUNT = TOTAL_FRAMES - START_FRAME;
 export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
   onProgressUpdate,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imagesRef = useRef<HTMLImageElement[]>([]);
   
   const [imagesLoaded, setImagesLoaded] = useState(false);
   const [currentMilestoneIdx, setCurrentMilestoneIdx] = useState(0);
-  const [scrollProgress, setScrollProgress] = useState(0);
 
   const currentFrameRef = useRef(START_FRAME);
-  const targetFrameRef = useRef(START_FRAME);
-  const animFrameIdRef = useRef<number | null>(null);
+  const holdTimerRef = useRef(0);
 
-  // Preload frames starting from Sun
+  // Preload frames
   useEffect(() => {
     let isMounted = true;
     let loadedCount = 0;
@@ -92,7 +88,13 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
 
     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-    const imgRatio = img.naturalWidth / img.naturalHeight;
+    // Exclude bottom-right corner watermark while keeping framing centered
+    const srcX = img.naturalWidth * 0.05;
+    const srcY = img.naturalHeight * 0.03;
+    const srcW = img.naturalWidth * 0.83;
+    const srcH = img.naturalHeight * 0.77;
+
+    const cropRatio = srcW / srcH;
     const canvasRatio = canvasWidth / canvasHeight;
 
     let drawWidth: number;
@@ -100,22 +102,19 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
     let offsetX: number;
     let offsetY: number;
 
-    // Scale slightly (1.08x) and shift right by 85px to push Gemini logo off-screen
-    const scaleFactor = 1.08;
-    
-    if (canvasRatio > imgRatio) {
-      drawWidth = canvasWidth * scaleFactor;
-      drawHeight = drawWidth / imgRatio;
-      offsetX = 85; // Shift right to push left-edge logo off-screen
+    if (canvasRatio > cropRatio) {
+      drawWidth = canvasWidth;
+      drawHeight = drawWidth / cropRatio;
+      offsetX = 0;
       offsetY = (canvasHeight - drawHeight) / 2;
     } else {
-      drawHeight = canvasHeight * scaleFactor;
-      drawWidth = drawHeight * imgRatio;
-      offsetX = ((canvasWidth - drawWidth) / 2) + 85; // Shift right to push left-edge logo off-screen
+      drawHeight = canvasHeight;
+      drawWidth = drawHeight * cropRatio;
+      offsetX = (canvasWidth - drawWidth) / 2;
       offsetY = (canvasHeight - drawHeight) / 2;
     }
 
-    ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+    ctx.drawImage(img, srcX, srcY, srcW, srcH, offsetX, offsetY, drawWidth, drawHeight);
   }, []);
 
   // Canvas Resize
@@ -134,166 +133,147 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, [drawFrame]);
 
-  // Smooth Render Loop
+  // Automatic Video Playback Loop with Pause/Hold at final climax screen
   useEffect(() => {
-    const renderLoop = () => {
-      const diff = targetFrameRef.current - currentFrameRef.current;
-      if (Math.abs(diff) > 0.01) {
-        currentFrameRef.current += diff * 0.15;
-        const frameToDraw = Math.min(
-          TOTAL_FRAMES - 1,
-          Math.max(START_FRAME, Math.round(currentFrameRef.current))
-        );
+    let animId: number;
+    let lastTime = performance.now();
+    const fps = 24;
+    const interval = 1000 / fps;
+
+    const autoPlayLoop = (currentTime: number) => {
+      const delta = currentTime - lastTime;
+
+      if (delta >= interval) {
+        lastTime = currentTime - (delta % interval);
+
+        if (currentFrameRef.current >= TOTAL_FRAMES - 1) {
+          // Pause and hold on the final climax screen for 4 seconds (approx 95 frames)
+          holdTimerRef.current += 1;
+          if (holdTimerRef.current >= 95) {
+            holdTimerRef.current = 0;
+            currentFrameRef.current = START_FRAME;
+          }
+        } else {
+          currentFrameRef.current += 0.8;
+        }
+
+        const frameToDraw = Math.min(TOTAL_FRAMES - 1, Math.floor(currentFrameRef.current));
         drawFrame(frameToDraw);
-      }
-      animFrameIdRef.current = requestAnimationFrame(renderLoop);
-    };
 
-    animFrameIdRef.current = requestAnimationFrame(renderLoop);
+        const framePercent = ((frameToDraw - START_FRAME) / ACTIVE_FRAME_COUNT) * 100;
+        let matchedIndex = 0;
+        for (let i = MILESTONES.length - 1; i >= 0; i--) {
+          if (framePercent >= MILESTONES[i].percent - 5) {
+            matchedIndex = i;
+            break;
+          }
+        }
+        setCurrentMilestoneIdx(matchedIndex);
 
-    return () => {
-      if (animFrameIdRef.current) {
-        cancelAnimationFrame(animFrameIdRef.current);
-      }
-    };
-  }, [drawFrame]);
-
-  // Scroll Sync starting immediately at Sun (frame 14) with zero grid
-  useEffect(() => {
-    const handleScroll = () => {
-      const container = containerRef.current;
-      if (!container) return;
-
-      const rect = container.getBoundingClientRect();
-      const totalScrollableDistance = container.clientHeight - window.innerHeight;
-
-      if (totalScrollableDistance <= 0) return;
-
-      const currentScrollY = -rect.top;
-      const progress = Math.min(
-        1,
-        Math.max(0, currentScrollY / totalScrollableDistance)
-      );
-
-      setScrollProgress(progress);
-
-      // Target frame starting from Sun (START_FRAME) to 239
-      const calculatedFrame = Math.min(
-        TOTAL_FRAMES - 1,
-        Math.max(START_FRAME, Math.floor(START_FRAME + progress * (ACTIVE_FRAME_COUNT - 1)))
-      );
-      targetFrameRef.current = calculatedFrame;
-
-      const currentPercent = progress * 100;
-      let matchedIndex = 0;
-      for (let i = MILESTONES.length - 1; i >= 0; i--) {
-        if (currentPercent >= MILESTONES[i].percent - 5) {
-          matchedIndex = i;
-          break;
+        if (onProgressUpdate) {
+          onProgressUpdate(framePercent / 100, MILESTONES[matchedIndex].name);
         }
       }
-      setCurrentMilestoneIdx(matchedIndex);
 
-      if (onProgressUpdate) {
-        onProgressUpdate(progress, MILESTONES[matchedIndex].name);
-      }
+      animId = requestAnimationFrame(autoPlayLoop);
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
+    animId = requestAnimationFrame(autoPlayLoop);
 
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [onProgressUpdate]);
+    return () => cancelAnimationFrame(animId);
+  }, [drawFrame, onProgressUpdate]);
 
   const activeMilestone = MILESTONES[currentMilestoneIdx];
-  const isDusk = scrollProgress > 0.75;
+  const isSunStage = currentMilestoneIdx === 0;
+
+  // Helper to split text into half-black and half-white high-contrast scheme (supports multi-line & arrows)
+  const renderHalfAndHalfText = (fullText: string) => {
+    if (fullText.includes('↓')) {
+      const parts = fullText.split('\n↓\n');
+      return (
+        <div className="flex flex-col items-center gap-3">
+          <span className="text-[#1B1F3B] block text-3xl sm:text-5xl md:text-7xl font-extrabold tracking-tight uppercase">
+            {parts[0]}
+          </span>
+          <div className="w-10 h-10 rounded-full bg-[#1B1F3B] text-white flex items-center justify-center shadow-lg my-1 animate-bounce">
+            <ArrowDown className="w-5 h-5 stroke-[2.5]" />
+          </div>
+          <span className="text-white drop-shadow-2xl block text-3xl sm:text-5xl md:text-7xl font-extrabold tracking-tight uppercase">
+            {parts[1]}
+          </span>
+        </div>
+      );
+    }
+
+    const words = fullText.split(' ');
+    const mid = Math.ceil(words.length / 2);
+    const firstHalf = words.slice(0, mid).join(' ');
+    const secondHalf = words.slice(mid).join(' ');
+
+    return (
+      <>
+        <span className="text-[#1B1F3B]">{firstHalf}</span>{' '}
+        <span className="text-white drop-shadow-xl">{secondHalf}</span>
+      </>
+    );
+  };
 
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full h-[550vh] transition-colors duration-700"
-      style={{
-        backgroundColor: isDusk ? '#10143A' : '#E4E3DF'
-      }}
+    <section
       id="solar-journey"
+      className="w-full relative h-screen flex flex-col justify-center items-center overflow-hidden bg-[#E4E3DF]"
     >
-      {/* Sticky Canvas Viewport */}
-      <div className="sticky top-0 left-0 w-full h-screen overflow-hidden flex items-center justify-center">
-        {/* Canvas Engine — Pure animation directly from Sun, mix-blend-multiply without grids */}
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 w-full h-full object-cover mix-blend-multiply opacity-80 pointer-events-none"
-        />
+      {/* Canvas Video Engine Background */}
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full object-cover mix-blend-multiply opacity-80 pointer-events-none"
+      />
 
-        {/* HERO SECTION */}
-        {scrollProgress < 0.08 && (
-          <div className="relative z-20 max-w-6xl mx-auto px-6 text-center flex flex-col items-center justify-center pt-16">
-            {/* Left Angled Parallax Mockup */}
-            <div
-              className="hidden lg:block absolute left-[-80px] top-1/4 w-72 rounded-2xl overflow-hidden border-2 border-[#1B1F3B] shadow-2xl transform -rotate-6 transition-transform duration-500 bg-white"
-              style={{ transform: `translateY(${scrollProgress * -100}px) rotate(-6deg)` }}
-            >
-              <img
-                src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=600&auto=format&fit=crop"
-                alt="Digital Project Preview"
-                className="w-full h-44 object-cover"
-              />
-            </div>
-
-            {/* Right Angled Parallax Mockup */}
-            <div
-              className="hidden lg:block absolute right-[-80px] bottom-1/4 w-72 rounded-2xl overflow-hidden border-2 border-[#1B1F3B] shadow-2xl transform rotate-6 transition-transform duration-500 bg-white"
-              style={{ transform: `translateY(${scrollProgress * 100}px) rotate(6deg)` }}
-            >
-              <img
-                src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=600&auto=format&fit=crop"
-                alt="UI System Preview"
-                className="w-full h-44 object-cover"
-              />
-            </div>
-
-            {/* Main Headline */}
-            <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extrabold font-space tracking-tight text-[#1B1F3B] uppercase leading-[0.92] max-w-5xl">
-              WE BUILD<br />
-              DIGITAL WORLDS<br />
-              BEYOND THE ORDINARY
+      {/* HERO & PLANET VIDEO OVERLAY */}
+      <div className="relative z-20 w-full max-w-6xl mx-auto px-6 text-center flex flex-col items-center justify-center py-16">
+        
+        {/* Dynamic Headline Content with Half-Black & Half-White Color Schema */}
+        {isSunStage ? (
+          <div className="flex flex-col items-center animate-fadeIn">
+            {/* Opening Main Headline: Half Black / Half White */}
+            <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extrabold font-space tracking-tight uppercase leading-[0.92] max-w-5xl">
+              <span className="text-[#1B1F3B]">WE TURN IDEAS</span><br />
+              <span className="text-white drop-shadow-xl">INTO DIGITAL EXPERIENCES.</span>
             </h1>
-
-            <p className="text-base sm:text-lg font-jakarta font-medium text-[#1B1F3B]/80 mt-8 max-w-xl text-center leading-relaxed">
-              Websites, digital experiences and ideas —<br />
-              built by a community that never plays it safe.
-            </p>
-
-            <a href="#contact" className="btn-pill-navy mt-10">
-              <span>BOOK A CALL</span>
-              <div className="icon-badge">
-                <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-              </div>
-            </a>
           </div>
-        )}
-
-        {/* PLANETARY STORYTELLING OVERLAY */}
-        {scrollProgress >= 0.08 && activeMilestone && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 z-20 pointer-events-none">
-            <span className="text-xs font-mono font-bold tracking-widest uppercase text-[#A9D9D4] bg-[#1B1F3B] px-3.5 py-1 rounded-full mb-6">
-              ORBIT STAGE // {activeMilestone.name}
-            </span>
-
-            <h2 className={`text-4xl sm:text-6xl md:text-8xl font-extrabold font-space tracking-tight uppercase leading-[0.95] max-w-4xl ${isDusk ? 'text-white' : 'text-[#1B1F3B]'}`}>
-              {activeMilestone.text}
+        ) : (
+          <div key={activeMilestone?.name} className="flex flex-col items-center animate-fadeIn py-4">
+            {/* Auto-playing Planet Story Caption Text */}
+            <h2 className="text-4xl sm:text-6xl md:text-8xl lg:text-9xl font-extrabold font-space tracking-tight uppercase leading-[0.93] max-w-5xl text-center">
+              {activeMilestone?.text ? renderHalfAndHalfText(activeMilestone.text) : ''}
             </h2>
           </div>
         )}
 
-        {/* Scroll Prompt */}
-        {scrollProgress < 0.95 && (
-          <div className="absolute bottom-8 flex items-center gap-2 text-xs font-space font-bold tracking-widest text-[#1B1F3B] uppercase pointer-events-none">
-            <span>SCROLL TO EXPLORE ORBIT</span>
-            <ArrowDown className="w-4 h-4 animate-bounce" />
-          </div>
-        )}
+        {/* Unified Dual WHITE Buttons across ALL Frames: EXPLORE PROJECTS & CONTACT US */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 mt-14 z-30">
+          <a href="#work" className="btn-pill-white">
+            <span>EXPLORE PROJECTS</span>
+            <div className="icon-badge">
+              <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+            </div>
+          </a>
+
+          <a href="mailto:hello@pluto.community" className="btn-pill-white">
+            <span>CONTACT US</span>
+            <div className="icon-badge">
+              <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+            </div>
+          </a>
+        </div>
+
       </div>
-    </div>
+
+      {/* Scroll Down Prompt */}
+      <div className="absolute bottom-6 flex items-center gap-2 text-xs font-space font-bold tracking-widest text-[#1B1F3B] uppercase pointer-events-none z-20">
+        <span>SCROLL DOWN FOR CONTENT</span>
+        <ArrowDown className="w-4 h-4 animate-bounce" />
+      </div>
+    </section>
   );
 };

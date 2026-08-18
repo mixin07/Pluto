@@ -13,7 +13,9 @@
   padding: 0;
 }
 
-html {
+html, body {
+  width: 100%;
+  overflow-x: hidden;
   scroll-behavior: smooth;
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   background-color: #E4E3DF;
@@ -60,14 +62,14 @@ h1, h2, h3, .font-heading {
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 4px 14px rgba(27, 31, 59, 0.2);
 }
 
 .btn-pill-navy:hover {
   background-color: #0F1226;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(27, 31, 59, 0.3);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 24px rgba(27, 31, 59, 0.35);
 }
 
 .btn-pill-navy .icon-badge {
@@ -79,11 +81,11 @@ h1, h2, h3, .font-heading {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.25s ease;
+  transition: transform 0.3s ease;
 }
 
 .btn-pill-navy:hover .icon-badge {
-  transform: translate(2px, -2px);
+  transform: translate(2px, -2px) rotate(45deg);
 }
 
 /* Inverted Pill Button (Dark Register) */
@@ -100,14 +102,14 @@ h1, h2, h3, .font-heading {
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
 
 .btn-pill-white:hover {
   background-color: #F4F4F0;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 .btn-pill-white .icon-badge {
@@ -119,51 +121,53 @@ h1, h2, h3, .font-heading {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.25s ease;
+  transition: transform 0.3s ease;
 }
 
 .btn-pill-white:hover .icon-badge {
-  transform: translate(2px, -2px);
+  transform: translate(2px, -2px) rotate(45deg);
 }
 
-/* Minimal Underline Input for Contact Form */
-.input-underline {
-  width: 100%;
-  background: transparent;
-  border: none;
-  border-bottom: 1.5px solid rgba(27, 31, 59, 0.25);
-  padding: 0.85rem 0;
-  color: #1B1F3B;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.95rem;
-  transition: border-color 0.25s ease;
+/* Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.input-underline:focus {
-  outline: none;
-  border-bottom-color: #1B1F3B;
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
 }
 
-.input-underline::placeholder {
-  color: rgba(27, 31, 59, 0.4);
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
 }
 
-/* Vertical Side Accent Tab */
-.side-accent-tab {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
+.animate-fade-in-up {
+  animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Metallic gradient for Orbital rings */
-.metallic-ring-gradient {
-  background: linear-gradient(135deg, #B8BCC4 0%, #8A8E98 50%, #6B6F7A 100%);
+.animate-pulse-glow {
+  animation: pulseGlow 4s ease-in-out infinite;
 }
 
-@keyframes spin-slow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.animate-spin-slow {
-  animation: spin-slow 35s linear infinite;
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
 }

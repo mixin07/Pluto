@@ -1,94 +1,118 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, ArrowUpRight } from 'lucide-react';
 
-interface NavbarProps {
-  currentPlanet?: string;
-  scrollProgress?: number;
-}
-
-export const Navbar: React.FC<NavbarProps> = ({ currentPlanet, scrollProgress = 0 }) => {
-  const [scrolled, setScrolled] = useState(false);
+export const Navbar: React.FC = () => {
+  const [showNavbar, setShowNavbar] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 30);
+      // Show navbar past the top space canvas threshold
+      const threshold = window.innerHeight * 0.75;
+      setShowNavbar(window.scrollY > threshold);
     };
+
     window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  const scrollToSection = (id: string) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const navLinks = [
-    { label: 'WORK', href: '#work' },
-    { label: 'SERVICES', href: '#services' },
-    { label: 'PHILOSOPHY', href: '#orbital-section' },
-    { label: 'COMMUNITY', href: '#community' },
-    { label: 'CONTACT', href: '#contact' },
+    { label: 'SERVICES', id: 'services' },
+    { label: 'MISSION', id: 'mission' },
+    { label: 'WORK', id: 'work' },
+    { label: 'PEOPLE', id: 'people' },
+    { label: 'PROCESS', id: 'process' },
+    { label: 'PRICING', id: 'pricing' },
   ];
 
   return (
     <>
-      {/* Fixed Top Header */}
+      {/* Sticky Drop-down Navbar on Scroll */}
       <header
-        className={`fixed top-0 left-0 right-0 z-50 h-20 transition-all duration-300 ${
-          scrolled
-            ? 'bg-[#E4E3DF]/95 backdrop-blur-md border-b border-[#1B1F3B]/10 shadow-sm'
-            : 'bg-transparent'
+        className={`fixed top-0 left-0 right-0 z-50 h-22 sm:h-24 bg-[#10143A]/98 backdrop-blur-xl border-b border-white/10 shadow-2xl transition-transform duration-500 ease-out ${
+          showNavbar ? 'translate-y-0' : '-translate-y-full'
         }`}
       >
-        <div className="max-w-7xl mx-auto h-full px-6 flex items-center justify-between">
-          {/* Logo */}
-          <a
-            href="#"
-            className="flex items-center gap-2 text-[#1B1F3B] font-extrabold tracking-tight text-2xl font-space"
+        <div className="w-full max-w-[94rem] mx-auto h-full px-8 sm:px-16 md:px-20 flex items-center justify-between">
+          
+          {/* Brand Logo - Clean PLUTO (Moved slightly right for perfect visibility) */}
+          <button
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="text-white font-extrabold tracking-widest text-2xl sm:text-3xl font-space hover:text-[#C5E838] transition-colors group cursor-pointer shrink-0"
           >
-            <span>PLUTO</span>
-          </a>
+            <span className="drop-shadow-md">PLUTO</span>
+          </button>
 
-          {/* Desktop Links */}
-          <nav className="hidden md:flex items-center gap-8">
+          {/* Bold High-Contrast Desktop Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-7 xl:gap-10">
             {navLinks.map((link) => (
-              <a
+              <button
                 key={link.label}
-                href={link.href}
-                className="text-xs font-space font-bold tracking-widest text-[#1B1F3B] hover:opacity-60 transition-opacity uppercase"
+                onClick={() => scrollToSection(link.id)}
+                className="text-xs sm:text-sm font-space font-extrabold tracking-widest text-slate-100 hover:text-[#C5E838] transition-colors uppercase cursor-pointer drop-shadow-sm"
               >
                 {link.label}
-              </a>
+              </button>
             ))}
           </nav>
 
-          {/* Mobile Menu Button */}
+          {/* Far Right Action Button: Bigger CONTACT US ↗ */}
+          <div className="hidden lg:flex items-center shrink-0">
+            <button
+              onClick={() => scrollToSection('contact')}
+              className="inline-flex items-center gap-4 px-8 py-3.5 sm:px-9 sm:py-4 rounded-full bg-white text-[#10143A] font-space font-extrabold text-xs sm:text-sm uppercase tracking-wider hover:bg-[#C5E838] hover:shadow-2xl transition-all duration-300 group cursor-pointer active:scale-95 shadow-xl"
+            >
+              <span>CONTACT US</span>
+              <div className="w-8 h-8 rounded-full bg-[#10143A] text-white flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-sm">
+                <ArrowUpRight className="w-4 h-4 text-white stroke-[2.5]" />
+              </div>
+            </button>
+          </div>
+
+          {/* Mobile Menu Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 text-[#1B1F3B]"
+            className="lg:hidden p-2 text-white hover:text-[#C5E838] transition-colors"
             aria-label="Toggle navigation menu"
           >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileMenuOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
           </button>
+
         </div>
       </header>
 
-      {/* Fixed Right Edge Mint/Teal Accent Tab (Exact match to reference "W. Honors" tab) */}
-      <div className="fixed right-0 top-1/2 -translate-y-1/2 z-40 hidden xl:flex flex-col items-center justify-center bg-[#A9D9D4] text-[#1B1F3B] font-space font-bold text-[10px] py-6 px-2 rounded-l-md shadow-md side-accent-tab tracking-widest uppercase">
-        <span className="text-xs font-black mb-1">PLUTO</span>
-        <span className="opacity-75">{Math.round(scrollProgress * 100)}%</span>
-      </div>
-
       {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-40 bg-[#E4E3DF] flex flex-col justify-center px-8 md:hidden">
-          <div className="flex flex-col gap-8 text-center">
+      {showNavbar && mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 bg-[#10143A]/98 backdrop-blur-2xl flex flex-col justify-center px-8 lg:hidden animate-fadeIn">
+          <div className="flex flex-col gap-6 text-center">
             {navLinks.map((link) => (
-              <a
+              <button
                 key={link.label}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-3xl font-space font-bold tracking-widest text-[#1B1F3B] uppercase"
+                onClick={() => scrollToSection(link.id)}
+                className="text-2xl sm:text-3xl font-space font-extrabold tracking-widest text-white hover:text-[#C5E838] uppercase cursor-pointer"
               >
                 {link.label}
-              </a>
+              </button>
             ))}
+            <div className="pt-6">
+              <button
+                onClick={() => scrollToSection('contact')}
+                className="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-[#C5E838] text-[#10143A] font-space font-extrabold text-sm uppercase tracking-wider shadow-xl"
+              >
+                <span>CONTACT US</span>
+                <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+              </button>
+            </div>
           </div>
         </div>
       )}

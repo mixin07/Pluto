@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { Navbar } from './components/Navbar';
-import { JourneyIndicator } from './components/JourneyIndicator';
 import { SolarCanvasContainer } from './components/SolarCanvasContainer';
+import { IntroSection } from './components/IntroSection';
 import { ServicesSection } from './components/ServicesSection';
+import { MissionClaimSection } from './components/MissionClaimSection';
 import { WorkSection } from './components/WorkSection';
 import { TeamSection } from './components/TeamSection';
-import { DeepSpaceSection } from './components/DeepSpaceSection';
-import { PlutoArrivalSection } from './components/PlutoArrivalSection';
+import { ProcessSection } from './components/ProcessSection';
+import { PricingSection } from './components/PricingSection';
 import { ContactSection } from './components/ContactSection';
-import { Footer } from './components/Footer';
+import { FooterSection } from './components/FooterSection';
 
 export function App() {
   const [currentPlanet, setCurrentPlanet] = useState('SUN');
@@ -21,40 +22,40 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#E4E3DF] text-[#1B1F3B] selection:bg-[#1B1F3B] selection:text-white">
-      {/* Fixed Navigation Header */}
-      <Navbar currentPlanet={currentPlanet} scrollProgress={scrollProgress} />
-
-      {/* Floating Vertical Journey Indicator */}
-      <JourneyIndicator
-        currentPlanetId={currentPlanet.toLowerCase().replace(' ', '-')}
-        scrollProgress={scrollProgress}
-      />
+      {/* Scroll-triggered drop down Navbar after space animation */}
+      <Navbar />
 
       <main>
-        {/* 1. Solar Journey Canvas Engine (Sun -> Planets -> Pluto) */}
+        {/* 1. Solar Journey Canvas Engine (Sun -> Planets -> Deep Space -> Pluto) */}
         <SolarCanvasContainer onProgressUpdate={handleSolarProgressUpdate} />
 
-        {/* 2. Services: What We Build */}
+        {/* 2. Introduction: Experience Web Development Services Like Never Before */}
+        <IntroSection />
+
+        {/* 3. Services: We Got You Covered */}
         <ServicesSection />
 
-        {/* 3. Our Work: Portfolio Showcase */}
+        {/* 4. Core Mission & Claim to Fame Editorial Template */}
+        <MissionClaimSection />
+
+        {/* 5. Our Work: We Build. You Experience. */}
         <WorkSection />
 
-        {/* 4. Team / Community: Different Minds. One Orbit. */}
+        {/* 6. Meet The People: The People Behind The Orbit */}
         <TeamSection />
 
-        {/* 5. Deep Space Transition */}
-        <DeepSpaceSection />
+        {/* 7. How We Work: From Idea to Orbit (01 - 05 Process) */}
+        <ProcessSection />
 
-        {/* 6. Final Pluto Arrival */}
-        <PlutoArrivalSection />
+        {/* 8. Pricing: Find Your Orbit */}
+        <PricingSection />
 
-        {/* 7. Contact Section */}
+        {/* 9. Have an Idea? Let's Put it in Orbit (Contact Form Template) */}
         <ContactSection />
-      </main>
 
-      {/* Footer */}
-      <Footer />
+        {/* 10. Site Footer */}
+        <FooterSection />
+      </main>
     </div>
   );
 }
