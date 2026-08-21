@@ -52,7 +52,7 @@ export const Footer: React.FC = () => {
             Instagram
           </a>
           <a
-            href="mailto:hello@pluto.community"
+            href="mailto:startwithpluto@gmail.com"
             className="hover:text-white transition-colors"
           >
             Email

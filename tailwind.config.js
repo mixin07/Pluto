@@ -7,15 +7,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        midnight: "#030712",
-        navy: "#070b1e",
-        "deep-navy": "#090d24",
+        pluto: {
+          bg: '#FAFAF7',
+          text: '#050505',
+          accent: '#D95A3A',
+          card: '#FFFFFF',
+          border: '#E0DED8',
+          muted: '#8A8880',
+          subtle: '#C8C6C0',
+        },
       },
       fontFamily: {
         space: ["Space Grotesk", "sans-serif"],
         jakarta: ["Plus Jakarta Sans", "sans-serif"],
-        heading: ["Outfit", "sans-serif"],
-        sans: ["Inter", "sans-serif"],
+        sans: ["Inter", "Plus Jakarta Sans", "sans-serif"],
         mono: ["monospace"],
       },
     },

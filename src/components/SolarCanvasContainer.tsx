@@ -1,40 +1,60 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { ArrowUpRight, ArrowDown } from 'lucide-react';
+import { StarField } from './space/StarField';
+import { SpecularButton } from './ui/HeroCTA';
+import { HeroHeadline } from './ui/HeroHeadline';
 
 interface SolarCanvasContainerProps {
   onProgressUpdate?: (progress: number, currentPlanet: string) => void;
 }
 
-const MILESTONES = [
-  { name: 'SUN', text: 'EVERYTHING STARTS WITH AN IDEA', percent: 0 },
-  { name: 'MERCURY', text: 'MOVE FAST & BUILD WITH INTENT', percent: 10 },
-  { name: 'VENUS', text: 'MAKE IT UNFORGETTABLE & BEAUTIFUL', percent: 20 },
-  { name: 'EARTH', text: 'DESIGN FOR HUMAN CONNECTIONS', percent: 30 },
-  { name: 'MARS', text: 'TURN AMBITIOUS IDEAS INTO ACTION', percent: 40 },
-  { name: 'JUPITER', text: 'THINK BIGGER THAN CONVENTION', percent: 50 },
-  { name: 'SATURN', text: 'CRAFT WITH MASTERY & PURPOSE', percent: 60 },
-  { name: 'URANUS', text: 'BREAK PATTERNS & ORDINARY RULES', percent: 70 },
-  { name: 'NEPTUNE', text: 'GO BEYOND THE EXPECTED HORIZONS', percent: 80 },
-  { name: 'PLUTO', text: 'WELCOME TO PLUTO\n↓\nA PLACE WHERE IDEAS ORBIT', percent: 90 },
+const HERO_QUOTES = [
+  { lines: ['THINK BIGGER', 'THAN CONVENTION'] },
+  { lines: ['EVERYTHING STARTS', 'WITH AN IDEA'] },
+  { lines: ['MOVE FAST &', 'BUILD WITH INTENT'] },
+  { lines: ['MAKE IT', 'UNFORGETTABLE & BEAUTIFUL'] },
+  { lines: ['DESIGN FOR', 'HUMAN CONNECTIONS'] },
+  { lines: ['TURN AMBITIOUS', 'IDEAS INTO ACTION'] },
+  { lines: ['CRAFT WITH', 'MASTERY & PURPOSE'] },
+  { lines: ['BREAK PATTERNS &', 'ORDINARY RULES'] },
+  { lines: ['GO BEYOND THE', 'EXPECTED HORIZONS'] },
+  { lines: ['A PLACE WHERE', 'IDEAS ORBIT'] },
 ];
 
 const START_FRAME = 14;
 const TOTAL_FRAMES = 240;
 const ACTIVE_FRAME_COUNT = TOTAL_FRAMES - START_FRAME;
+const QUOTE_INTERVAL_MS = 4500;
 
 export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
   onProgressUpdate,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imagesRef = useRef<HTMLImageElement[]>([]);
-  
-  const [imagesLoaded, setImagesLoaded] = useState(false);
-  const [currentMilestoneIdx, setCurrentMilestoneIdx] = useState(0);
+
+  const [currentQuoteIdx, setCurrentQuoteIdx] = useState(0);
+  const [prefersReduced, setPrefersReduced] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   const currentFrameRef = useRef(START_FRAME);
   const holdTimerRef = useRef(0);
 
-  // Preload frames
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReduced(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setPrefersReduced(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrollProgress(y >= 150 ? 1 : y / 150);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
     let loadedCount = 0;
@@ -53,7 +73,6 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
         loadedImages[i] = img;
         if (loadedCount === TOTAL_FRAMES) {
           imagesRef.current = loadedImages;
-          setImagesLoaded(true);
         }
       };
 
@@ -63,17 +82,13 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
         loadedImages[i] = img;
         if (loadedCount === TOTAL_FRAMES) {
           imagesRef.current = loadedImages;
-          setImagesLoaded(true);
         }
       };
     }
 
-    return () => {
-      isMounted = false;
-    };
+    return () => { isMounted = false; };
   }, []);
 
-  // Draw Frame onto Canvas
   const drawFrame = useCallback((frameIdx: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -85,10 +100,8 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
 
     const canvasWidth = canvas.width;
     const canvasHeight = canvas.height;
-
     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-    // Exclude bottom-right corner watermark while keeping framing centered
     const srcX = img.naturalWidth * 0.05;
     const srcY = img.naturalHeight * 0.03;
     const srcW = img.naturalWidth * 0.83;
@@ -97,10 +110,7 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
     const cropRatio = srcW / srcH;
     const canvasRatio = canvasWidth / canvasHeight;
 
-    let drawWidth: number;
-    let drawHeight: number;
-    let offsetX: number;
-    let offsetY: number;
+    let drawWidth: number, drawHeight: number, offsetX: number, offsetY: number;
 
     if (canvasRatio > cropRatio) {
       drawWidth = canvasWidth;
@@ -117,7 +127,6 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
     ctx.drawImage(img, srcX, srcY, srcW, srcH, offsetX, offsetY, drawWidth, drawHeight);
   }, []);
 
-  // Canvas Resize
   useEffect(() => {
     const handleResize = () => {
       const canvas = canvasRef.current;
@@ -126,14 +135,12 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
       canvas.height = window.innerHeight;
       drawFrame(Math.round(currentFrameRef.current));
     };
-
     window.addEventListener('resize', handleResize);
     handleResize();
-
     return () => window.removeEventListener('resize', handleResize);
   }, [drawFrame]);
 
-  // Automatic Video Playback Loop with Pause/Hold at final climax screen
+  // Canvas animation loop
   useEffect(() => {
     let animId: number;
     let lastTime = performance.now();
@@ -147,31 +154,27 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
         lastTime = currentTime - (delta % interval);
 
         if (currentFrameRef.current >= TOTAL_FRAMES - 1) {
-          // Pause and hold on the final climax screen for 4 seconds (approx 95 frames)
           holdTimerRef.current += 1;
-          if (holdTimerRef.current >= 95) {
+          if (holdTimerRef.current >= 140) {
             holdTimerRef.current = 0;
             currentFrameRef.current = START_FRAME;
           }
         } else {
-          currentFrameRef.current += 0.8;
+          currentFrameRef.current += 0.32;
         }
 
         const frameToDraw = Math.min(TOTAL_FRAMES - 1, Math.floor(currentFrameRef.current));
         drawFrame(frameToDraw);
 
         const framePercent = ((frameToDraw - START_FRAME) / ACTIVE_FRAME_COUNT) * 100;
-        let matchedIndex = 0;
-        for (let i = MILESTONES.length - 1; i >= 0; i--) {
-          if (framePercent >= MILESTONES[i].percent - 5) {
-            matchedIndex = i;
-            break;
-          }
-        }
-        setCurrentMilestoneIdx(matchedIndex);
+        const quoteIdx = Math.min(
+          HERO_QUOTES.length - 1,
+          Math.floor((framePercent / 100) * HERO_QUOTES.length)
+        );
 
         if (onProgressUpdate) {
-          onProgressUpdate(framePercent / 100, MILESTONES[matchedIndex].name);
+          const quoteText = HERO_QUOTES[quoteIdx]?.lines.join(' ') || '';
+          onProgressUpdate(framePercent / 100, quoteText);
         }
       }
 
@@ -179,100 +182,150 @@ export const SolarCanvasContainer: React.FC<SolarCanvasContainerProps> = ({
     };
 
     animId = requestAnimationFrame(autoPlayLoop);
-
     return () => cancelAnimationFrame(animId);
   }, [drawFrame, onProgressUpdate]);
 
-  const activeMilestone = MILESTONES[currentMilestoneIdx];
-  const isSunStage = currentMilestoneIdx === 0;
+  // Timer-based quote rotation — stable, single interval
+  useEffect(() => {
+    if (prefersReduced) return;
 
-  // Helper to split text into half-black and half-white high-contrast scheme (supports multi-line & arrows)
-  const renderHalfAndHalfText = (fullText: string) => {
-    if (fullText.includes('↓')) {
-      const parts = fullText.split('\n↓\n');
-      return (
-        <div className="flex flex-col items-center gap-3">
-          <span className="text-[#1B1F3B] block text-3xl sm:text-5xl md:text-7xl font-extrabold tracking-tight uppercase">
-            {parts[0]}
-          </span>
-          <div className="w-10 h-10 rounded-full bg-[#1B1F3B] text-white flex items-center justify-center shadow-lg my-1 animate-bounce">
-            <ArrowDown className="w-5 h-5 stroke-[2.5]" />
-          </div>
-          <span className="text-white drop-shadow-2xl block text-3xl sm:text-5xl md:text-7xl font-extrabold tracking-tight uppercase">
-            {parts[1]}
-          </span>
-        </div>
-      );
-    }
+    const id = setInterval(() => {
+      setCurrentQuoteIdx((prev) => (prev + 1) % HERO_QUOTES.length);
+    }, QUOTE_INTERVAL_MS);
 
-    const words = fullText.split(' ');
-    const mid = Math.ceil(words.length / 2);
-    const firstHalf = words.slice(0, mid).join(' ');
-    const secondHalf = words.slice(mid).join(' ');
+    return () => clearInterval(id);
+  }, [prefersReduced]);
 
-    return (
-      <>
-        <span className="text-[#1B1F3B]">{firstHalf}</span>{' '}
-        <span className="text-white drop-shadow-xl">{secondHalf}</span>
-      </>
-    );
-  };
+  const currentQuote = HERO_QUOTES[currentQuoteIdx];
 
   return (
     <section
       id="solar-journey"
-      className="w-full relative h-screen flex flex-col justify-center items-center overflow-hidden bg-[#E4E3DF]"
+      className="w-full relative overflow-hidden"
+      style={{ background: 'var(--hero-bg)', minHeight: '100svh' }}
     >
-      {/* Canvas Video Engine Background */}
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 w-full h-full object-cover mix-blend-multiply opacity-80 pointer-events-none"
-      />
+      <StarField count={80} />
 
-      {/* HERO & PLANET VIDEO OVERLAY */}
-      <div className="relative z-20 w-full max-w-6xl mx-auto px-6 text-center flex flex-col items-center justify-center py-16">
-        
-        {/* Dynamic Headline Content with Half-Black & Half-White Color Schema */}
-        {isSunStage ? (
-          <div className="flex flex-col items-center animate-fadeIn">
-            {/* Opening Main Headline: Half Black / Half White */}
-            <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extrabold font-space tracking-tight uppercase leading-[0.92] max-w-5xl">
-              <span className="text-[#1B1F3B]">WE TURN IDEAS</span><br />
-              <span className="text-white drop-shadow-xl">INTO DIGITAL EXPERIENCES.</span>
-            </h1>
-          </div>
-        ) : (
-          <div key={activeMilestone?.name} className="flex flex-col items-center animate-fadeIn py-4">
-            {/* Auto-playing Planet Story Caption Text */}
-            <h2 className="text-4xl sm:text-6xl md:text-8xl lg:text-9xl font-extrabold font-space tracking-tight uppercase leading-[0.93] max-w-5xl text-center">
-              {activeMilestone?.text ? renderHalfAndHalfText(activeMilestone.text) : ''}
-            </h2>
-          </div>
-        )}
-
-        {/* Unified Dual WHITE Buttons across ALL Frames: EXPLORE PROJECTS & CONTACT US */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 mt-14 z-30">
-          <a href="#work" className="btn-pill-white">
-            <span>EXPLORE PROJECTS</span>
-            <div className="icon-badge">
-              <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-            </div>
-          </a>
-
-          <a href="mailto:hello@pluto.community" className="btn-pill-white">
-            <span>CONTACT US</span>
-            <div className="icon-badge">
-              <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-            </div>
-          </a>
-        </div>
-
+      {/* Orbit rings */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+        <div className="orbit-ring w-[600px] h-[600px] opacity-[0.06]" style={{ animationDuration: '60s' }} />
+        <div className="orbit-ring w-[900px] h-[900px] opacity-[0.04]" style={{ animationDuration: '90s', animationDirection: 'reverse' }} />
+        <div className="orbit-ring w-[1200px] h-[1200px] opacity-[0.03]" style={{ animationDuration: '120s' }} />
       </div>
 
-      {/* Scroll Down Prompt */}
-      <div className="absolute bottom-6 flex items-center gap-2 text-xs font-space font-bold tracking-widest text-[#1B1F3B] uppercase pointer-events-none z-20">
-        <span>SCROLL DOWN FOR CONTENT</span>
-        <ArrowDown className="w-4 h-4 animate-bounce" />
+      {/* Canvas */}
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full object-cover pointer-events-none z-[1]"
+        style={{ opacity: 0.35 }}
+      />
+
+      {/* Overlays */}
+      <div
+        className="absolute inset-0 z-[2] pointer-events-none"
+        style={{ background: 'linear-gradient(180deg, rgba(10,10,10,0.3) 0%, rgba(10,10,10,0.45) 50%, rgba(10,10,10,0.7) 100%)' }}
+      />
+      <div
+        className="absolute inset-0 z-[3] pointer-events-none"
+        style={{ background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(10,10,10,0.5) 0%, transparent 100%)' }}
+      />
+
+      {/* Nebula glow */}
+      <div className="glow-orb w-[400px] h-[400px] left-[10%] top-[20%] z-[2]"
+           style={{ background: 'var(--purple)', opacity: 0.06 }} />
+      <div className="glow-orb w-[300px] h-[300px] right-[15%] bottom-[25%] z-[2]"
+           style={{ background: 'var(--accent)', opacity: 0.05 }} />
+
+      {/* Hero content */}
+      <div
+        className="relative z-[10] w-full min-h-[100svh] flex items-center justify-center"
+        style={{ paddingInline: 'clamp(1.25rem, 5vw, 5rem)', paddingBottom: '80px' }}
+      >
+        <div className="flex flex-col items-center text-center" style={{ width: 'min(90vw, 1200px)' }}>
+
+          {/* Headline — stable height container */}
+          <div style={{ height: 'clamp(12rem, 18vw, 18rem)', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <HeroHeadline lines={currentQuote.lines} />
+          </div>
+
+          {/* Divider */}
+          <div style={{ width: '72px', height: '1px', background: 'rgba(247,245,240,0.12)', margin: '0 auto' }} />
+
+          {/* Description */}
+          <p
+            className="font-jakarta font-medium"
+            style={{
+              fontSize: 'clamp(1.0625rem, 1.35vw, 1.1875rem)',
+              lineHeight: 1.5,
+              textAlign: 'center',
+              maxWidth: '760px',
+              marginInline: 'auto',
+              marginTop: 'clamp(1.625rem, 3.2vw, 2rem)',
+              color: 'rgba(247,245,240,0.45)',
+            }}
+          >
+            A creative digital studio building experiences that move ideas forward.
+          </p>
+
+          {/* CTA Buttons - same SpecularButton, different variant */}
+          <div
+            className="relative flex flex-col sm:flex-row items-center justify-center z-10"
+            style={{ gap: 'clamp(0.75rem, 1.5vw, 1rem)', marginTop: 'clamp(1.75rem, 3.5vw, 2.125rem)' }}
+          >
+            <SpecularButton href="#work" variant="primary">EXPLORE WORK</SpecularButton>
+            <SpecularButton href="#contact" variant="secondary">GET IN TOUCH</SpecularButton>
+
+            {/* Scroll indicator - centered on gap between buttons */}
+            <div
+              className="absolute pointer-events-none flex flex-col items-center"
+              style={{
+                top: '100%',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                marginTop: '60px',
+                opacity: 1 - scrollProgress,
+                transition: 'opacity 0.15s ease-out',
+              }}
+            >
+              <div
+                style={{
+                  width: '22px',
+                  height: '34px',
+                  border: '1.5px solid rgba(255,255,255,0.4)',
+                  borderRadius: '12px',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  justifyContent: 'center',
+                  paddingTop: '7px',
+                }}
+              >
+                <div
+                  style={{
+                    width: '3px',
+                    height: '7px',
+                    borderRadius: '2px',
+                    background: 'rgba(255,255,255,0.55)',
+                    animation: 'scrollWheel 2s ease-in-out infinite',
+                  }}
+                />
+              </div>
+              <span
+                className="font-space"
+                style={{
+                  fontSize: '0.5625rem',
+                  fontWeight: 500,
+                  letterSpacing: '0.18em',
+                  textTransform: 'uppercase' as const,
+                  color: 'rgba(255,255,255,0.4)',
+                  marginTop: '10px',
+                }}
+              >
+                SCROLL DOWN
+              </span>
+            </div>
+          </div>
+
+        </div>
       </div>
     </section>
   );

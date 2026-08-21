@@ -1,252 +1,270 @@
-import React, { useState, useEffect } from 'react';
-import { Sparkles, Compass, Target, Cpu, CheckCircle2, Rocket, ArrowUpRight } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { AnimatedText } from './AnimatedText';
 import { ScrollReveal } from './ScrollReveal';
+import { StarField } from './space/StarField';
 
 interface ProcessStep {
   num: string;
   phase: string;
   headline: string;
   desc: string;
-  icon: React.ElementType;
-  accentColor: string;
-  pillBg: string;
 }
 
+const steps: ProcessStep[] = [
+  {
+    num: '01',
+    phase: 'DISCOVER',
+    headline: 'Listen first',
+    desc: 'We understand your idea, goals, audience and what you want to achieve.',
+  },
+  {
+    num: '02',
+    phase: 'DEFINE',
+    headline: 'Find the direction',
+    desc: 'We shape the concept, define the requirements and create a clear path forward.',
+  },
+  {
+    num: '03',
+    phase: 'CREATE',
+    headline: 'Bring it to life',
+    desc: 'Design, development, content and creativity come together to build the experience.',
+  },
+  {
+    num: '04',
+    phase: 'REFINE',
+    headline: 'Make it better',
+    desc: 'We test, improve and fine-tune every detail until everything feels right.',
+  },
+  {
+    num: '05',
+    phase: 'LAUNCH',
+    headline: 'Put it out there',
+    desc: 'Your idea is ready to leave the orbit and reach the people it was made for.',
+  },
+];
+
+const STEP_INTERVAL = 3000;
+
 export const ProcessSection: React.FC = () => {
-  const [activeStep, setActiveStep] = useState<number>(0);
-  const [isPaused, setIsPaused] = useState<boolean>(false);
+  const [activeStep, setActiveStep] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [panelKey, setPanelKey] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pausedRef = useRef(false);
 
-  const steps: ProcessStep[] = [
-    {
-      num: '01',
-      phase: 'DISCOVER',
-      headline: 'WE LISTEN FIRST.',
-      desc: 'We understand your idea, goals, audience and what you want to achieve.',
-      icon: Compass,
-      accentColor: 'border-[#C5E838] text-[#C5E838]',
-      pillBg: 'bg-[#C5E838] text-[#10143A]',
-    },
-    {
-      num: '02',
-      phase: 'DEFINE',
-      headline: 'WE FIND THE DIRECTION.',
-      desc: 'We shape the concept, define the requirements and create a clear path forward.',
-      icon: Target,
-      accentColor: 'border-white text-white',
-      pillBg: 'bg-white text-[#10143A]',
-    },
-    {
-      num: '03',
-      phase: 'CREATE',
-      headline: 'WE BRING IT TO LIFE.',
-      desc: 'Design, development, content and creativity come together to build the experience.',
-      icon: Cpu,
-      accentColor: 'border-[#A9D9D4] text-[#A9D9D4]',
-      pillBg: 'bg-[#A9D9D4] text-[#10143A]',
-    },
-    {
-      num: '04',
-      phase: 'REFINE',
-      headline: 'WE MAKE IT BETTER.',
-      desc: 'We test, improve and fine-tune every detail until everything feels right.',
-      icon: CheckCircle2,
-      accentColor: 'border-[#C5E838] text-[#C5E838]',
-      pillBg: 'bg-[#C5E838] text-[#10143A]',
-    },
-    {
-      num: '05',
-      phase: 'LAUNCH',
-      headline: 'WE PUT IT OUT THERE.',
-      desc: 'Your idea is ready to leave the orbit and reach the people it was made for.',
-      icon: Rocket,
-      accentColor: 'border-white text-white',
-      pillBg: 'bg-white text-[#10143A]',
-    },
-  ];
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
 
-  // Automatic live card jumping timer (01 -> 02 -> 03 -> 04 -> 05 -> 01)
+  const startTimer = useCallback(() => {
+    clearTimer();
+    timerRef.current = setInterval(() => {
+      if (!pausedRef.current) {
+        setActiveStep((prev) => (prev + 1) % steps.length);
+      }
+    }, STEP_INTERVAL);
+  }, [clearTimer]);
+
   useEffect(() => {
-    if (isPaused) return;
+    startTimer();
+    return clearTimer;
+  }, [startTimer, clearTimer]);
 
-    const timer = setInterval(() => {
-      setActiveStep((prev) => (prev + 1) % steps.length);
-    }, 2800);
+  const handleMouseEnter = useCallback(() => {
+    pausedRef.current = true;
+    setIsPaused(true);
+  }, []);
 
-    return () => clearInterval(timer);
-  }, [isPaused, steps.length]);
+  const handleMouseLeave = useCallback(() => {
+    pausedRef.current = false;
+    setIsPaused(false);
+    startTimer();
+  }, [startTimer]);
+
+  const handleStepClick = useCallback(
+    (index: number) => {
+      setActiveStep(index);
+      setPanelKey((k) => k + 1);
+      startTimer();
+    },
+    [startTimer],
+  );
+
+  // Bump panelKey on step change for re-triggering the entrance animation
+  const prevStepRef = useRef(activeStep);
+  useEffect(() => {
+    if (prevStepRef.current !== activeStep) {
+      setPanelKey((k) => k + 1);
+      prevStepRef.current = activeStep;
+    }
+  }, [activeStep]);
+
+  // Respect prefers-reduced-motion
+  const prefersReduced = useRef(
+    typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  ).current;
 
   return (
     <section
       id="process"
-      className="w-full relative py-32 sm:py-48 bg-[#E4E3DF] text-[#1B1F3B] border-t border-[#1B1F3B]/10 flex flex-col items-center justify-center overflow-hidden"
+      className="section-editorial overflow-hidden relative"
+      style={{ paddingBottom: 'clamp(2.5rem, 6vw, 5rem)' }}
     >
-      <div className="w-full max-w-[90rem] mx-auto px-6 flex flex-col items-center">
-        
+      <StarField count={40} className="opacity-40" />
+
+      {/* Nebula glow */}
+      <div
+        className="glow-orb w-[500px] h-[500px] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        style={{ background: 'var(--accent)', opacity: 0.04 }}
+      />
+
+      <div className="section-container relative z-10">
         {/* Section Header */}
-        <div className="w-full max-w-5xl mx-auto text-center flex flex-col items-center mb-24">
+        <div className="max-w-4xl mb-12 lg:mb-16">
           <ScrollReveal delay={0}>
-            <span className="text-xs font-mono font-extrabold tracking-widest text-[#10143A] uppercase px-4 py-1.5 rounded-full border-2 border-[#10143A]/20 bg-white/60 mb-6 block">
-              HOW WE WORK
-            </span>
+            <div className="section-label mb-6">
+              <span className="label-num" style={{ color: 'var(--accent)' }}>
+                06
+              </span>
+              <span
+                className="label-divider"
+                style={{ background: 'var(--process-track)' }}
+              />
+              <span style={{ color: 'var(--text-muted)' }}>PROCESS</span>
+            </div>
           </ScrollReveal>
 
           <AnimatedText
             as="h2"
-            text="FROM IDEA TO ORBIT."
-            className="text-4xl sm:text-6xl md:text-8xl xl:text-9xl font-extrabold font-space tracking-tight text-[#10143A] uppercase leading-[0.92] text-center"
-            delayStep={50}
+            text="From idea to orbit."
+            className="font-space font-bold leading-[1.12]"
+            style={{
+              fontSize: 'clamp(2rem, 4vw, 3.5rem)',
+              letterSpacing: '-0.03em',
+              color: 'var(--text)',
+            }}
+            delayStep={45}
           />
 
-          <ScrollReveal delay={200}>
-            <p className="text-base sm:text-xl font-jakarta font-medium text-[#10143A]/80 mt-8 text-center leading-relaxed max-w-2xl">
-              Every great project starts with an idea. We help you take it from a thought to something people can actually experience.
+          <ScrollReveal delay={250}>
+            <p
+              className="text-[1rem] sm:text-[1.0625rem] font-jakarta mt-5 max-w-xl leading-[1.65]"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              Every great project starts with an idea. We help you take it from a
+              thought to something people can actually experience.
             </p>
           </ScrollReveal>
         </div>
 
-        {/* 5-Step Live Auto-Jumping Orbital Timeline */}
-        <ScrollReveal delay={250} className="w-full max-w-7xl mx-auto mb-36">
-          
-          {/* Desktop/Tablet Horizontal Step Nav Selector with Generous Bottom Spacing */}
-          <div className="hidden md:flex items-center justify-between relative mb-24 px-4 pt-4">
-            {/* Connecting Timeline Line */}
-            <div className="absolute top-1/2 left-8 right-8 h-1 bg-[#10143A]/15 -translate-y-1/2 z-0" />
-            <div
-              className="absolute top-1/2 left-8 h-1 bg-[#10143A] -translate-y-1/2 z-0 transition-all duration-700"
-              style={{ width: `${(activeStep / (steps.length - 1)) * 88 + 2}%` }}
-            />
-
-            {steps.map((step, index) => {
-              const IconComp = step.icon;
-              const isActive = index === activeStep;
-              return (
-                <button
-                  key={step.num}
-                  onClick={() => {
-                    setActiveStep(index);
-                    setIsPaused(true);
-                  }}
-                  className="relative z-10 flex flex-col items-center group cursor-pointer focus:outline-none"
-                >
-                  <div
-                    className={`w-14 h-14 rounded-full flex items-center justify-center font-space font-extrabold text-sm border-2 transition-all duration-500 shadow-md ${
-                      isActive
-                        ? 'bg-[#10143A] text-white border-[#10143A] scale-125 shadow-xl ring-4 ring-[#10143A]/20'
-                        : 'bg-white text-[#10143A] border-[#10143A]/20 hover:border-[#10143A] hover:scale-110'
-                    }`}
-                  >
-                    <IconComp className={`w-5 h-5 ${isActive ? 'text-[#C5E838]' : 'text-[#10143A]'}`} />
-                  </div>
-                  <span className={`text-[11px] font-mono font-extrabold uppercase mt-3 tracking-widest transition-colors ${isActive ? 'text-[#10143A]' : 'text-[#10143A]/50'}`}>
-                    {step.num} — {step.phase}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* 5 Cards Container with Auto-Jumping Live Movement and Pause on Hover */}
+        {/* ─── STEPPER ─── */}
+        <ScrollReveal delay={150}>
           <div
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-            className="w-full grid grid-cols-1 md:grid-cols-5 gap-6 items-stretch"
+            className="process-stepper"
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
           >
-            {steps.map((step, index) => {
-              const IconComp = step.icon;
-              const isActive = index === activeStep;
-              return (
-                <div
-                  key={step.num}
-                  onClick={() => {
-                    setActiveStep(index);
-                    setIsPaused(true);
-                  }}
-                  className={`flex flex-col justify-between rounded-3xl p-6 sm:p-7 border-2 transition-all duration-500 cursor-pointer ${
-                    isActive
-                      ? 'bg-[#10143A] text-white border-[#10143A] shadow-2xl -translate-y-3 scale-[1.03] z-20'
-                      : 'bg-white text-[#10143A] border-[#10143A]/10 shadow-sm opacity-80 hover:opacity-100 hover:border-[#10143A]/30 hover:-translate-y-1'
-                  }`}
-                >
-                  <div>
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-5">
-                      <span className={`text-xs font-mono font-extrabold px-3 py-1 rounded-full ${
-                        isActive ? 'bg-[#C5E838] text-[#10143A]' : 'bg-[#E4E3DF] text-[#10143A]'
-                      }`}>
-                        {step.num}
-                      </span>
-                      <IconComp className={`w-5 h-5 ${isActive ? 'text-[#C5E838]' : 'text-[#10143A]/40'}`} />
-                    </div>
+            {/* Progress track */}
+            <div className="process-stepper__track">
+              <div
+                className="process-stepper__track-fill"
+                style={{
+                  width: `${(activeStep / (steps.length - 1)) * 100}%`,
+                }}
+              />
+            </div>
 
-                    {/* Phase Tag */}
-                    <span className={`text-[10px] font-mono font-extrabold tracking-widest uppercase block mb-2 ${
-                      isActive ? 'text-[#A9D9D4]' : 'text-[#10143A]/50'
-                    }`}>
-                      {step.phase}
-                    </span>
+            {/* Step indicators */}
+            <div className="process-stepper__indicators">
+              {steps.map((step, index) => {
+                const isActive = index === activeStep;
+                const isCompleted = index < activeStep;
 
-                    {/* Headline */}
-                    <h3 className={`text-lg sm:text-xl font-extrabold font-space uppercase tracking-tight leading-snug mb-3 ${
-                      isActive ? 'text-white' : 'text-[#10143A]'
-                    }`}>
-                      {step.headline}
-                    </h3>
+                return (
+                  <button
+                    key={step.num}
+                    onClick={() => handleStepClick(index)}
+                    className={`process-stepper__dot${isActive ? ' process-stepper__dot--active' : ''}${isCompleted ? ' process-stepper__dot--completed' : ''}`}
+                    aria-label={`Step ${step.num}: ${step.phase}`}
+                  >
+                    <span className="process-stepper__dot-inner" />
+                  </button>
+                );
+              })}
+            </div>
 
-                    {/* Description */}
-                    <p className={`text-xs sm:text-sm font-jakarta leading-relaxed font-medium ${
-                      isActive ? 'text-slate-200' : 'text-[#10143A]/80'
-                    }`}>
-                      {step.desc}
-                    </p>
-                  </div>
+            {/* Phase labels (desktop) */}
+            <div className="process-stepper__labels">
+              {steps.map((step, index) => {
+                const isActive = index === activeStep;
+                const isCompleted = index < activeStep;
 
-                  {/* Indicator Footer */}
-                  <div className="mt-8 pt-4 border-t border-current/15 flex items-center justify-between">
-                    <span className="text-[9px] font-mono font-extrabold uppercase opacity-60">
-                      STEP {step.num} OF 05
-                    </span>
-                    <Sparkles className={`w-3.5 h-3.5 ${isActive ? 'text-[#C5E838] animate-pulse' : 'opacity-0'}`} />
-                  </div>
-                </div>
-              );
-            })}
+                return (
+                  <button
+                    key={step.num}
+                    onClick={() => handleStepClick(index)}
+                    className={`process-stepper__label${isActive ? ' process-stepper__label--active' : ''}${isCompleted ? ' process-stepper__label--completed' : ''}`}
+                  >
+                    {step.phase}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
+          {/* Active step content panel */}
+          <div className="process-panel">
+            <div
+              className="process-panel__content"
+              key={panelKey}
+              style={
+                prefersReduced
+                  ? undefined
+                  : {
+                      animation: 'panelFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+                    }
+              }
+            >
+              <div className="process-panel__header">
+                <span className="process-panel__num">{steps[activeStep].num}</span>
+                <span className="process-panel__phase">{steps[activeStep].phase}</span>
+              </div>
+              <h3 className="process-panel__headline">{steps[activeStep].headline}</h3>
+              <p className="process-panel__desc">{steps[activeStep].desc}</p>
+            </div>
+          </div>
         </ScrollReveal>
 
-        {/* End of Section Statement (FROM A SIMPLE IDEA TO SOMETHING REAL. THAT'S THE PLUTO WAY.) */}
-        <div className="w-full max-w-5xl mx-auto flex flex-col items-center text-center mt-20 relative z-20 border-t-2 border-[#10143A]/15 pt-24">
-          <ScrollReveal delay={0}>
-            <AnimatedText
-              as="h3"
-              text="FROM A SIMPLE IDEA TO SOMETHING REAL."
-              className="text-4xl sm:text-6xl md:text-8xl font-extrabold font-space tracking-tight text-[#10143A] uppercase leading-[0.92] text-center"
-              delayStep={60}
-            />
-          </ScrollReveal>
-
-          <ScrollReveal delay={200}>
-            <p className="text-xl sm:text-3xl md:text-4xl font-space font-extrabold uppercase tracking-widest text-[#10143A] mt-8 text-center leading-snug">
-              THAT'S THE PLUTO WAY.
-            </p>
-          </ScrollReveal>
-
-          <ScrollReveal delay={350}>
-            <div className="mt-12">
-              <a
-                href="mailto:hello@pluto.community"
-                className="inline-flex items-center gap-4 px-8 py-4 sm:px-10 sm:py-5 rounded-full bg-[#10143A] text-white font-space font-extrabold text-sm sm:text-base uppercase tracking-wider hover:bg-[#0A0D28] hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group shadow-xl"
+        {/* Bottom CTA */}
+        <ScrollReveal delay={300}>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mt-8 lg:mt-10">
+            <div>
+              <h3
+                className="text-[1.375rem] font-space font-bold uppercase tracking-tight mb-2"
+                style={{ color: 'var(--text)' }}
               >
-                <span>LAUNCH WITH PLUTO</span>
-                <div className="w-8 h-8 rounded-full bg-white text-[#10143A] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-md">
-                  <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-                </div>
-              </a>
+                From a simple idea to something real.
+              </h3>
+              <p
+                className="text-[0.8125rem] font-space font-medium uppercase tracking-wider"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                That's the pluto way.
+              </p>
             </div>
-          </ScrollReveal>
-        </div>
-
+            <a href="mailto:startwithpluto@gmail.com" className="btn-white shrink-0">
+              <span>LAUNCH WITH PLUTO</span>
+              <div className="btn-arrow">
+                <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
+              </div>
+            </a>
+          </div>
+        </ScrollReveal>
       </div>
     </section>
   );

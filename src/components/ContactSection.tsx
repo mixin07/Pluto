@@ -1,119 +1,235 @@
-import React, { useState } from 'react';
-import { Phone, MapPin, Mail, Send, CheckCircle, ArrowUpRight } from 'lucide-react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import { Phone, MapPin, Mail, CheckCircle, ArrowUpRight, Loader2 } from 'lucide-react';
 import { AnimatedText } from './AnimatedText';
 import { ScrollReveal } from './ScrollReveal';
+
+const FORMSPREE_ENDPOINT = import.meta.env.VITE_FORMSPREE_ENDPOINT || '';
+
+const SERVICE_OPTIONS = [
+  'Website Design',
+  'Website Development',
+  'UI/UX Design',
+  'E-commerce Website',
+  'Web Application',
+  'Branding & Design',
+  'Custom Project',
+];
 
 export const ContactSection: React.FC = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    service: '3D WebGL Configurator',
+    service: 'Website Design',
     message: '',
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (formData.name && formData.email) {
-      setSubmitted(true);
+  const formCardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = formCardRef.current;
+    if (!el) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      el.style.transform = 'scale(1) translateY(0)';
+      el.style.opacity = '1';
+      return;
     }
-  };
+
+    el.style.opacity = '0.35';
+    el.style.transform = 'scale(0.83) translateY(60px)';
+    el.style.willChange = 'transform, opacity';
+    el.style.transition = 'none';
+
+    let raf: number;
+
+    const tick = () => {
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const start = vh * 0.9;
+      const end = vh * 0.2;
+      const raw = (start - rect.top) / (start - end);
+      const t = Math.max(0, Math.min(1, raw));
+
+      const eased = t * t * (3 - 2 * t);
+      const scale = 0.83 + (1 - 0.83) * eased;
+      const opacity = 0.35 + (1 - 0.35) * eased;
+      const y = 60 * (1 - eased);
+
+      el.style.transform = `scale(${scale}) translateY(${y}px)`;
+      el.style.opacity = String(opacity);
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting || !formData.name || !formData.email) return;
+
+    setSubmitting(true);
+    setError(false);
+
+    if (!FORMSPREE_ENDPOINT) {
+      setSubmitting(false);
+      setError(true);
+      return;
+    }
+
+    try {
+      const res = await fetch(FORMSPREE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          service: formData.service,
+          message: formData.message,
+          _subject: `New Pluto Project Inquiry — ${formData.service}`,
+        }),
+      });
+
+      if (res.ok) {
+        setSubmitted(true);
+        setFormData({ name: '', email: '', service: 'Website Design', message: '' });
+      } else {
+        setError(true);
+      }
+    } catch {
+      setError(true);
+    } finally {
+      setSubmitting(false);
+    }
+  }, [formData, submitting]);
 
   return (
     <section
       id="contact"
-      className="w-full relative py-32 sm:py-48 bg-[#E4E3DF] text-[#1B1F3B] border-t border-[#1B1F3B]/10 flex flex-col items-center justify-center overflow-hidden"
+      className="section-editorial overflow-hidden relative"
+      style={{ backgroundColor: 'var(--bg)', paddingTop: 'clamp(2rem, 4vw, 3rem)', paddingBottom: 'clamp(3rem, 7vw, 7rem)' }}
     >
-      <div className="w-full max-w-7xl mx-auto px-6">
-        <ScrollReveal delay={100}>
-          {/* Main Enclosing Card matching reference template */}
-          <div className="w-full rounded-[2.5rem] bg-white border-2 border-[#10143A]/10 p-8 sm:p-14 md:p-16 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-            
-            {/* Left Column (Information & Contact Details) */}
-            <div className="lg:col-span-6 flex flex-col justify-between space-y-8 pr-0 lg:pr-4">
-              <div>
-                {/* Top Badge */}
-                <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#10143A]/5 border border-[#10143A]/15 mb-6">
-                  <Mail className="w-3.5 h-3.5 text-[#10143A]" />
-                  <span className="text-xs font-mono font-extrabold uppercase tracking-widest text-[#10143A]">
-                    HAVE AN IDEA?
+      <div className="section-container relative z-10">
+        {/* Section Header */}
+        <div className="max-w-4xl mb-12 lg:mb-16">
+          <ScrollReveal delay={0}>
+            <div className="section-label mb-6">
+              <span className="label-num">08</span>
+              <span className="label-divider" />
+              <span>CONTACT</span>
+            </div>
+          </ScrollReveal>
+
+          <AnimatedText
+            as="h2"
+            text="Let's build something worth remembering."
+            className="font-space font-bold leading-[1.12]"
+            style={{ fontSize: 'clamp(2rem, 4vw, 3.5rem)', letterSpacing: '-0.03em', color: 'var(--text)' }}
+            delayStep={45}
+          />
+        </div>
+
+        {/* Two-column: details + form */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+
+          {/* Left — Contact details */}
+          <div className="lg:col-span-5">
+            <ScrollReveal delay={150}>
+              <p className="text-[1rem] font-jakarta leading-[1.65] mb-8"
+                 style={{ color: 'var(--text-secondary)' }}>
+                You have the idea. We have the people, creativity and technology to help bring it to life. Tell us what you're thinking. Big idea, small idea or something you haven't figured out yet — let's talk.
+              </p>
+
+              <div className="space-y-4 mb-8">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                       style={{ background: 'var(--text)', color: 'var(--bg)' }}>
+                    <Phone className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="text-[0.875rem] font-jakarta font-medium"
+                        style={{ color: 'var(--text)' }}>
+                    +1 (800) 555-PLUTO
                   </span>
                 </div>
 
-                {/* Main Heading */}
-                <h2 className="text-4xl sm:text-6xl md:text-7xl font-extrabold font-space uppercase tracking-tight text-[#10143A] leading-[0.95] mb-6">
-                  LET'S PUT IT IN ORBIT.
-                </h2>
-
-                {/* Subtext */}
-                <p className="text-base sm:text-lg font-jakarta font-medium text-[#10143A]/80 leading-relaxed mb-4">
-                  You have the idea. We have the people, creativity and technology to help bring it to life.
-                </p>
-
-                <p className="text-sm font-jakarta font-medium text-[#10143A]/70 leading-relaxed">
-                  Tell us what you're thinking. Big idea, small idea or something you haven't figured out yet — let's talk.
-                </p>
-              </div>
-
-              {/* Bottom Contact Badges matching reference template */}
-              <div className="pt-6 border-t-2 border-[#10143A]/10 flex flex-col gap-4">
-                <div className="flex flex-wrap items-center gap-4">
-                  <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-[#E4E3DF] text-[#10143A] text-xs font-mono font-extrabold border border-[#10143A]/10">
-                    <div className="w-7 h-7 rounded-full bg-[#10143A] text-white flex items-center justify-center shrink-0">
-                      <Phone className="w-3.5 h-3.5" />
-                    </div>
-                    <span>+1 (800) 555-PLUTO</span>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                       style={{ background: 'var(--text)', color: 'var(--bg)' }}>
+                    <MapPin className="w-3.5 h-3.5" />
                   </div>
-
-                  <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-[#E4E3DF] text-[#10143A] text-xs font-mono font-extrabold border border-[#10143A]/10">
-                    <div className="w-7 h-7 rounded-full bg-[#10143A] text-white flex items-center justify-center shrink-0">
-                      <MapPin className="w-3.5 h-3.5" />
-                    </div>
-                    <span>SAN FRANCISCO, CA</span>
-                  </div>
+                  <span className="text-[0.875rem] font-jakarta font-medium"
+                        style={{ color: 'var(--text)' }}>
+                    Chennai, Tamil Nadu, India
+                  </span>
                 </div>
 
-                <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-[#E4E3DF] text-[#10143A] text-xs font-mono font-extrabold border border-[#10143A]/10 w-fit">
-                  <div className="w-7 h-7 rounded-full bg-[#10143A] text-white flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                       style={{ background: 'var(--accent)', color: 'white' }}>
                     <Mail className="w-3.5 h-3.5" />
                   </div>
-                  <span>HELLO@PLUTO.COMMUNITY</span>
+                  <span className="text-[0.875rem] font-jakarta font-medium"
+                        style={{ color: 'var(--accent)' }}>
+                    startwithpluto@gmail.com
+                  </span>
                 </div>
               </div>
-            </div>
+            </ScrollReveal>
+          </div>
 
-            {/* Right Column (Form Box Card matching reference template) */}
-            <div className="lg:col-span-6 w-full">
-              <div className="w-full rounded-3xl bg-[#10143A] text-white p-8 sm:p-10 shadow-2xl relative overflow-hidden border border-white/10">
-                
+          {/* Right — Form with Scroll Expand */}
+          <div className="lg:col-span-7">
+            <div
+              ref={formCardRef}
+              className="rounded-[14px] p-7 sm:p-8 shadow-xl relative"
+              style={{
+                background: 'var(--card-dark-bg)',
+                color: 'var(--card-dark-text)',
+                border: '1px solid rgba(95,168,224,0.12)',
+                transformOrigin: 'center bottom',
+              }}
+            >
+                {/* Nebula glow inside form */}
+                <div className="absolute inset-0 opacity-10 pointer-events-none"
+                     style={{ background: 'radial-gradient(ellipse at bottom left, var(--accent) 0%, transparent 60%)' }} />
+
                 {submitted ? (
-                  <div className="py-16 text-center flex flex-col items-center justify-center animate-fadeIn">
-                    <div className="w-16 h-16 rounded-full bg-[#C5E838] text-[#10143A] flex items-center justify-center mb-6 shadow-xl">
-                      <CheckCircle className="w-8 h-8 stroke-[2.5]" />
+                  <div className="py-14 text-center flex flex-col items-center justify-center animate-fadeIn relative z-10">
+                    <div className="w-12 h-12 rounded-full text-white flex items-center justify-center mb-5"
+                         style={{ background: 'var(--accent)' }}>
+                      <CheckCircle className="w-6 h-6 stroke-[2]" />
                     </div>
-                    <h3 className="text-2xl sm:text-3xl font-extrabold font-space uppercase text-white mb-3">
-                      IDEA RECEIVED IN ORBIT!
+                    <h3 className="text-[1.25rem] font-space font-bold uppercase mb-3 tracking-tight"
+                        style={{ color: 'var(--card-dark-text)' }}>
+                      MESSAGE SENT!
                     </h3>
-                    <p className="text-sm font-jakarta text-slate-300 max-w-md leading-relaxed font-medium mb-8">
-                      Thank you for reaching out. Our team will review your message and reply within 24 hours.
+                    <p className="text-[0.8125rem] font-jakarta max-w-sm leading-relaxed mb-7"
+                       style={{ color: 'rgba(247,245,240,0.5)' }}>
+                      Thanks! Your message has been sent. We'll get back to you within 24 hours.
                     </p>
                     <button
                       onClick={() => {
                         setSubmitted(false);
-                        setFormData({ name: '', email: '', service: '3D WebGL Configurator', message: '' });
+                        setError(false);
                       }}
-                      className="text-xs font-mono font-extrabold text-[#C5E838] uppercase tracking-widest border-b-2 border-[#C5E838] hover:opacity-75 transition-opacity"
+                      className="text-[0.6875rem] font-mono font-medium uppercase tracking-widest border-b transition-opacity hover:opacity-75 cursor-pointer"
+                      style={{ color: 'var(--accent)', borderColor: 'var(--accent)' }}
                     >
                       SEND ANOTHER MESSAGE
                     </button>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="space-y-6">
-                    
-                    {/* Input 1: Your name */}
-                    <div className="flex flex-col space-y-2">
-                      <label className="text-xs font-space font-extrabold uppercase tracking-wider text-slate-300">
+                  <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
+
+                    <div className="flex flex-col space-y-1.5">
+                      <label className="text-[0.625rem] font-space font-semibold uppercase tracking-wider"
+                             style={{ color: 'rgba(247,245,240,0.4)' }}>
                         Your name
                       </label>
                       <input
@@ -122,14 +238,21 @@ export const ContactSection: React.FC = () => {
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder="Full Name"
-                        className="w-full px-5 py-3.5 rounded-2xl bg-white/10 border border-white/15 text-sm font-jakarta font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-[#C5E838] focus:ring-2 focus:ring-[#C5E838]/20 transition-all"
+                        className="w-full px-4 py-3 rounded-[10px] text-[0.875rem] font-jakarta font-medium placeholder-[#9A958E] focus:outline-none transition-all"
+                        style={{
+                          background: 'var(--surface)',
+                          border: '1px solid var(--border)',
+                          color: 'var(--text)',
+                        }}
+                        onFocus={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
+                        onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border)'}
                       />
                     </div>
 
-                    {/* Input 2: Your Phone / Email */}
-                    <div className="flex flex-col space-y-2">
-                      <label className="text-xs font-space font-extrabold uppercase tracking-wider text-slate-300">
-                        Your Email
+                    <div className="flex flex-col space-y-1.5">
+                      <label className="text-[0.625rem] font-space font-semibold uppercase tracking-wider"
+                             style={{ color: 'rgba(247,245,240,0.4)' }}>
+                        Your email
                       </label>
                       <input
                         type="email"
@@ -137,63 +260,95 @@ export const ContactSection: React.FC = () => {
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder="you@company.com"
-                        className="w-full px-5 py-3.5 rounded-2xl bg-white/10 border border-white/15 text-sm font-jakarta font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-[#C5E838] focus:ring-2 focus:ring-[#C5E838]/20 transition-all"
+                        className="w-full px-4 py-3 rounded-[10px] text-[0.875rem] font-jakarta font-medium placeholder-[#9A958E] focus:outline-none transition-all"
+                        style={{
+                          background: 'var(--surface)',
+                          border: '1px solid var(--border)',
+                          color: 'var(--text)',
+                        }}
+                        onFocus={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
+                        onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border)'}
                       />
                     </div>
 
-                    {/* Input 3: Services dropdown */}
-                    <div className="flex flex-col space-y-2">
-                      <label className="text-xs font-space font-extrabold uppercase tracking-wider text-slate-300">
+                    <div className="flex flex-col space-y-1.5">
+                      <label className="text-[0.625rem] font-space font-semibold uppercase tracking-wider"
+                             style={{ color: 'rgba(247,245,240,0.4)' }}>
                         Services
                       </label>
                       <select
                         value={formData.service}
                         onChange={(e) => setFormData({ ...formData, service: e.target.value })}
-                        className="w-full px-5 py-3.5 rounded-2xl bg-[#1B1F3B] border border-white/15 text-sm font-jakarta font-semibold text-white focus:outline-none focus:border-[#C5E838] focus:ring-2 focus:ring-[#C5E838]/20 transition-all cursor-pointer"
+                        className="w-full px-4 py-3 rounded-[10px] text-[0.875rem] font-jakarta font-medium focus:outline-none transition-all cursor-pointer"
+                        style={{
+                          background: 'var(--surface)',
+                          border: '1px solid var(--border)',
+                          color: 'var(--text)',
+                        }}
                       >
-                        <option value="3D WebGL Configurator">3D WebGL & Interactive Configurator</option>
-                        <option value="Full-Stack Web App">Full-Stack Digital Web App</option>
-                        <option value="Kinetic Visual Identity">Kinetic Visual Identity & Branding</option>
-                        <option value="Spatial Architecture">Spatial Architecture & Soundscapes</option>
+                        {SERVICE_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
                       </select>
                     </div>
 
-                    {/* Input 4: Tell us about your project */}
-                    <div className="flex flex-col space-y-2">
-                      <label className="text-xs font-space font-extrabold uppercase tracking-wider text-slate-300">
+                    <div className="flex flex-col space-y-1.5">
+                      <label className="text-[0.625rem] font-space font-semibold uppercase tracking-wider"
+                             style={{ color: 'rgba(247,245,240,0.4)' }}>
                         Tell us about your project
                       </label>
                       <textarea
-                        rows={3}
+                        rows={4}
                         value={formData.message}
                         onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                         placeholder="Brief overview of your goals..."
-                        className="w-full px-5 py-3.5 rounded-2xl bg-white/10 border border-white/15 text-sm font-jakarta font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-[#C5E838] focus:ring-2 focus:ring-[#C5E838]/20 transition-all resize-none"
+                        className="w-full px-4 py-3 rounded-[10px] text-[0.875rem] font-jakarta font-medium placeholder-[#9A958E] focus:outline-none transition-all resize-none"
+                        style={{
+                          background: 'var(--surface)',
+                          border: '1px solid var(--border)',
+                          color: 'var(--text)',
+                        }}
+                        onFocus={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
+                        onBlur={(e) => e.currentTarget.style.borderColor = 'var(--border)'}
                       />
                     </div>
 
-                    {/* Submit Button Pill with Icon Circle matching reference */}
-                    <div className="pt-2">
+                    {error && (
+                      <p className="text-[0.8125rem] font-jakarta" style={{ color: '#e57373' }}>
+                        Something went wrong. Please try again.
+                      </p>
+                    )}
+
+                    <div className="pt-1">
                       <button
                         type="submit"
-                        className="inline-flex items-center gap-3 px-7 py-3.5 rounded-full bg-white text-[#10143A] font-space font-extrabold text-xs uppercase tracking-wider hover:bg-[#C5E838] hover:shadow-xl transition-all duration-300 group cursor-pointer active:scale-95"
+                        disabled={submitting}
+                        className="btn-primary"
+                        style={{ opacity: submitting ? 0.7 : 1, cursor: submitting ? 'not-allowed' : 'pointer' }}
                       >
-                        <div className="w-6 h-6 rounded-full bg-[#10143A] text-white flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300">
-                          <Send className="w-3 h-3 text-[#C5E838]" />
-                        </div>
-                        <span>Submit</span>
+                        {submitting ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                            <span>SUBMITTING...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>SUBMIT</span>
+                            <div className="btn-arrow">
+                              <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
+                            </div>
+                          </>
+                        )}
                       </button>
                     </div>
 
                   </form>
                 )}
-
               </div>
             </div>
-
           </div>
-        </ScrollReveal>
-      </div>
+
+        </div>
     </section>
   );
 };

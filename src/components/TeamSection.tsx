@@ -1,178 +1,260 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { Sparkles, Terminal, Palette, Layers, ArrowLeft, ArrowRight } from 'lucide-react';
-import { TEAM_MEMBERS } from '../data/teamData';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { Code2, Palette, Users, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AnimatedText } from './AnimatedText';
 import { ScrollReveal } from './ScrollReveal';
+import { StarField } from './space/StarField';
 
 interface Founder {
   id: string;
   name: string;
   role: string;
-  bio: string;
+  domain: string;
   image: string;
   icon: React.ElementType;
-  accentBadgeBg: string;
-  accentBadgeText: string;
+}
+
+interface TeamMember {
+  name: string;
+  role: string;
+  domain: string;
+  avatar: string;
+}
+
+const founders: Founder[] = [
+  {
+    id: '01',
+    name: 'YUVAN AVINASH',
+    role: 'Co-Founder & CTO',
+    domain: 'DEVELOPMENT',
+    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=600&auto=format&fit=crop',
+    icon: Code2,
+  },
+  {
+    id: '02',
+    name: 'MIRUDHULA J',
+    role: 'Co-Founder & CPO',
+    domain: 'CREATIVES',
+    image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=600&auto=format&fit=crop',
+    icon: Palette,
+  },
+  {
+    id: '03',
+    name: 'KANISK S K',
+    role: 'Co-Founder & CDO',
+    domain: 'PR & MANAGEMENT',
+    image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80&w=600&auto=format&fit=crop',
+    icon: Users,
+  },
+];
+
+const teamByDomain: Record<string, TeamMember[]> = {
+  DEVELOPMENT: [
+    { name: 'ORION VANCE', role: 'Lead Architect', domain: 'DEVELOPMENT', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop' },
+    { name: 'SOLOMON REID', role: 'Creative Developer', domain: 'DEVELOPMENT', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=400&auto=format&fit=crop' },
+    { name: 'SIENNA RAYS', role: 'Shader Engineer', domain: 'DEVELOPMENT', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop' },
+    { name: 'ZAKARI MENDOZA', role: 'Systems Lead', domain: 'DEVELOPMENT', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=400&auto=format&fit=crop' },
+    { name: 'DEVON KNIGHT', role: 'Frontend Architect', domain: 'DEVELOPMENT', avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=400&auto=format&fit=crop' },
+    { name: 'HARRISON VANCE', role: 'DevOps Lead', domain: 'DEVELOPMENT', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=400&auto=format&fit=crop' },
+  ],
+  CREATIVES: [
+    { name: 'LYRA KALE', role: 'Head of UI', domain: 'CREATIVES', avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=400&auto=format&fit=crop' },
+    { name: 'NOVA CHEN', role: '3D Motion Artist', domain: 'CREATIVES', avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=400&auto=format&fit=crop' },
+    { name: 'KAI THORNTON', role: 'Spatial Audio Lead', domain: 'CREATIVES', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=400&auto=format&fit=crop' },
+    { name: 'ARIA VALENTINE', role: 'UX Researcher', domain: 'CREATIVES', avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=400&auto=format&fit=crop' },
+    { name: 'MILO STERLING', role: 'Product Designer', domain: 'CREATIVES', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=400&auto=format&fit=crop' },
+    { name: 'CHLOE BENNETT', role: 'Visual Director', domain: 'CREATIVES', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop' },
+  ],
+  'PR & MANAGEMENT': [
+    { name: 'ATLAS MONROE', role: 'Brand Strategist', domain: 'PR & MANAGEMENT', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=400&auto=format&fit=crop' },
+    { name: 'ZARA DANIELS', role: 'Copy Director', domain: 'PR & MANAGEMENT', avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=400&auto=format&fit=crop' },
+  ],
+};
+
+const filterOptions = ['ALL MEMBERS', 'DEVELOPMENT', 'CREATIVES', 'PR & MANAGEMENT'] as const;
+type FilterOption = typeof filterOptions[number];
+
+const allTeamMembers: TeamMember[] = [
+  ...teamByDomain.DEVELOPMENT,
+  ...teamByDomain.CREATIVES,
+  ...teamByDomain['PR & MANAGEMENT'],
+];
+
+const CARD_WIDTH = 160;
+const CARD_GAP = 12;
+const STEP_CARDS = 3;
+const VIEWPORT_PADDING = 48;
+
+function getCurrentTrackX(track: HTMLDivElement): number {
+  const cs = getComputedStyle(track);
+  const matrix = new DOMMatrix(cs.transform);
+  return matrix.m41;
+}
+
+function getTrackWidth(track: HTMLDivElement): number {
+  const children = track.children;
+  if (children.length === 0) return 0;
+  const first = children[0] as HTMLElement;
+  const last = children[children.length - 1] as HTMLElement;
+  return last.offsetLeft + last.offsetWidth - first.offsetLeft;
+}
+
+function getMaxOffset(vp: HTMLDivElement, track: HTMLDivElement): number {
+  const visibleWidth = vp.clientWidth - VIEWPORT_PADDING * 2;
+  const tw = getTrackWidth(track);
+  return Math.max(0, tw - visibleWidth);
 }
 
 export const TeamSection: React.FC = () => {
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [isPaused, setIsPaused] = useState(false);
+  const [hoveredFounderId, setHoveredFounderId] = useState<string | null>(null);
+  const [hoveredMemberName, setHoveredMemberName] = useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = useState<FilterOption>('ALL MEMBERS');
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const offsetRef = useRef(0);
 
-  const founders: Founder[] = [
-    {
-      id: '01',
-      name: 'ALEX VANCE',
-      role: 'CO-FOUNDER & CTO',
-      bio: 'Systems Architect & Real-Time WebGL Engine Pioneer leading technical excellence at PLUTO.',
-      image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=800&auto=format&fit=crop',
-      icon: Terminal,
-      accentBadgeBg: 'bg-[#10143A] text-white',
-      accentBadgeText: 'CO-FOUNDER & CTO',
-    },
-    {
-      id: '02',
-      name: 'ELENA ROSTOVA',
-      role: 'CO-FOUNDER & CDO',
-      bio: 'Chief Design Officer & Kinetic Editorial Director shaping bespoke visual identities.',
-      image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800&auto=format&fit=crop',
-      icon: Palette,
-      accentBadgeBg: 'bg-[#C5E838] text-[#10143A]',
-      accentBadgeText: 'CO-FOUNDER & CDO',
-    },
-    {
-      id: '03',
-      name: 'MARCUS CHEN',
-      role: 'CO-FOUNDER & CPO',
-      bio: 'Chief Product Officer & Spatial UX Strategist engineering products beyond ordinary limits.',
-      image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=800&auto=format&fit=crop',
-      icon: Layers,
-      accentBadgeBg: 'bg-white text-[#10143A] border border-[#10143A]/15',
-      accentBadgeText: 'CO-FOUNDER & CPO',
-    },
-  ];
+  const filteredMembers = activeFilter === 'ALL MEMBERS'
+    ? allTeamMembers
+    : allTeamMembers.filter((m) => m.domain === activeFilter);
 
-  // Silky 60FPS continuous auto-scrolling ticker with pause-on-hover
-  useEffect(() => {
-    let animationFrameId: number;
+  const updateButtons = useCallback(() => {
+    const vp = viewportRef.current;
+    const track = trackRef.current;
+    if (!vp || !track) return;
+    const maxOffset = getMaxOffset(vp, track);
+    setCanScrollLeft(offsetRef.current > 0);
+    setCanScrollRight(offsetRef.current < maxOffset - 1);
+  }, []);
 
-    const animateScroll = () => {
-      const container = scrollContainerRef.current;
-      if (container && !isPaused) {
-        if (container.scrollLeft + container.clientWidth >= container.scrollWidth - 5) {
-          container.scrollLeft = 0;
-        } else {
-          container.scrollLeft += 1.2;
-        }
-      }
-      animationFrameId = requestAnimationFrame(animateScroll);
-    };
+  const setOffset = useCallback((value: number, instant?: boolean) => {
+    const vp = viewportRef.current;
+    const track = trackRef.current;
+    if (!vp || !track) return;
+    const maxOffset = getMaxOffset(vp, track);
+    const clamped = Math.max(0, Math.min(value, maxOffset));
+    offsetRef.current = clamped;
 
-    animationFrameId = requestAnimationFrame(animateScroll);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [isPaused]);
-
-  const handleScrollLeft = () => {
-    setIsPaused(true);
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({ left: -320, behavior: 'smooth' });
+    if (instant) {
+      track.classList.add('no-transition');
+      requestAnimationFrame(() => {
+        track.style.transform = `translate3d(${-clamped}px, 0, 0)`;
+        requestAnimationFrame(() => {
+          track.classList.remove('no-transition');
+          updateButtons();
+        });
+      });
+    } else {
+      track.style.transform = `translate3d(${-clamped}px, 0, 0)`;
+      updateButtons();
     }
-    setTimeout(() => setIsPaused(false), 2000);
+  }, [updateButtons]);
+
+  useEffect(() => {
+    setOffset(0, true);
+  }, [filteredMembers.length, setOffset]);
+
+  useEffect(() => {
+    updateButtons();
+    const onResize = () => {
+      setOffset(offsetRef.current, true);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [updateButtons, setOffset]);
+
+  const scrollLeft = () => {
+    const vp = viewportRef.current;
+    const track = trackRef.current;
+    if (!vp || !track) return;
+    const currentX = getCurrentTrackX(track);
+    const stepPx = STEP_CARDS * (CARD_WIDTH + CARD_GAP);
+    const maxOffset = getMaxOffset(vp, track);
+    const currentOffset = Math.max(0, -currentX);
+    const newOffset = Math.max(0, Math.min(currentOffset - stepPx, maxOffset));
+    offsetRef.current = newOffset;
+    track.style.transform = `translate3d(${-newOffset}px, 0, 0)`;
+    updateButtons();
   };
 
-  const handleScrollRight = () => {
-    setIsPaused(true);
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({ left: 320, behavior: 'smooth' });
-    }
-    setTimeout(() => setIsPaused(false), 2000);
+  const scrollRight = () => {
+    const vp = viewportRef.current;
+    const track = trackRef.current;
+    if (!vp || !track) return;
+    const currentX = getCurrentTrackX(track);
+    const stepPx = STEP_CARDS * (CARD_WIDTH + CARD_GAP);
+    const maxOffset = getMaxOffset(vp, track);
+    const currentOffset = Math.max(0, -currentX);
+    const newOffset = Math.max(0, Math.min(currentOffset + stepPx, maxOffset));
+    offsetRef.current = newOffset;
+    track.style.transform = `translate3d(${-newOffset}px, 0, 0)`;
+    updateButtons();
+  };
+
+  const handleFilter = (option: FilterOption) => {
+    setActiveFilter(option);
+    offsetRef.current = 0;
   };
 
   return (
     <section
       id="people"
-      className="w-full relative py-32 sm:py-48 bg-[#E4E3DF] text-[#1B1F3B] border-t border-[#1B1F3B]/10 flex flex-col items-center justify-center overflow-hidden"
+      className="section-editorial overflow-hidden relative"
+      style={{ backgroundColor: 'var(--bg)', paddingTop: 'clamp(2rem, 4vw, 4rem)', paddingBottom: 'clamp(2rem, 4vw, 4rem)' }}
     >
-      <div className="w-full max-w-[90rem] mx-auto px-6 flex flex-col items-center">
-        
+      <StarField count={30} className="opacity-30" />
+
+      <div className="section-container relative z-10">
         {/* Section Header */}
-        <div className="w-full max-w-5xl mx-auto text-center flex flex-col items-center mb-24">
+        <div className="max-w-4xl mb-10 lg:mb-12">
           <ScrollReveal delay={0}>
-            <span className="text-xs font-mono font-extrabold tracking-widest text-[#10143A] uppercase px-4 py-1.5 rounded-full border-2 border-[#10143A]/20 bg-white/60 mb-6 block">
-              MEET THE PEOPLE
-            </span>
+            <div className="section-label mb-6">
+              <span className="label-num">05</span>
+              <span className="label-divider" />
+              <span>PEOPLE</span>
+            </div>
           </ScrollReveal>
 
           <AnimatedText
             as="h2"
-            text="THE PEOPLE BEHIND THE ORBIT."
-            className="text-4xl sm:text-6xl md:text-8xl xl:text-9xl font-extrabold font-space tracking-tight text-[#10143A] uppercase leading-[0.92] text-center"
-            delayStep={50}
+            text="The people behind the orbit."
+            className="font-space font-bold leading-[1.12]"
+            style={{ fontSize: 'clamp(2rem, 4vw, 3.5rem)', letterSpacing: '-0.03em', color: 'var(--text)' }}
+            delayStep={45}
           />
-
-          <ScrollReveal delay={200}>
-            <p className="text-lg sm:text-2xl font-space font-bold uppercase tracking-wide text-[#10143A]/80 mt-8 text-center leading-relaxed max-w-3xl">
-              Different skills. Different perspectives. One community.
-            </p>
-          </ScrollReveal>
         </div>
 
-        {/* 3 Founders Cards with Cool Hover Sheen & 3D Lift Animations */}
-        <ScrollReveal delay={250} className="w-full max-w-7xl mx-auto mb-32">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10 items-stretch">
+        {/* ─── FOUNDERS — CHROMA GRID ─── */}
+        <ScrollReveal delay={150}>
+          <div className="chroma-grid">
             {founders.map((founder) => {
-              const IconComp = founder.icon;
+              const isHovered = hoveredFounderId === founder.id;
+              const isAnyHovered = hoveredFounderId !== null;
+              const Icon = founder.icon;
+
               return (
                 <div
                   key={founder.id}
-                  className="group relative flex flex-col rounded-3xl overflow-hidden bg-white border-2 border-[#10143A]/10 shadow-lg hover:shadow-2xl hover:-translate-y-3 transition-all duration-700 cursor-pointer"
+                  className={`chroma-card${isHovered ? ' chroma-card--active' : ''}${isAnyHovered && !isHovered ? ' chroma-card--dimmed' : ''}`}
+                  onMouseEnter={() => setHoveredFounderId(founder.id)}
+                  onMouseLeave={() => setHoveredFounderId(null)}
                 >
-                  {/* Photo Container with Shimmer & Zoom Effect */}
-                  <div className="w-full h-80 sm:h-96 overflow-hidden bg-[#10143A] relative">
-                    <img
-                      src={founder.image}
-                      alt={founder.name}
-                      className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700 opacity-90 group-hover:opacity-100"
-                    />
-
-                    {/* Light Sheen Overlay on Hover */}
-                    <div className="absolute inset-0 bg-gradient-to-tr from-[#10143A]/80 via-transparent to-transparent opacity-60 group-hover:opacity-30 transition-opacity duration-700" />
-                    
-                    {/* Animated Role Badge Pill */}
-                    <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
-                      <span className={`text-[11px] font-mono font-extrabold px-3 py-1 rounded-full shadow-md transition-all duration-500 group-hover:scale-105 ${founder.accentBadgeBg}`}>
-                        {founder.accentBadgeText}
-                      </span>
-                    </div>
-
-                    {/* Icon Badge Top Right */}
-                    <div className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/60 text-white backdrop-blur-md flex items-center justify-center border border-white/20 group-hover:bg-[#10143A] group-hover:scale-110 transition-all duration-500">
-                      <IconComp className="w-4 h-4 text-[#C5E838]" />
-                    </div>
+                  <div className="chroma-card__image-wrap">
+                    <img src={founder.image} alt={founder.name} className="chroma-card__image" loading="lazy" />
+                    <div className="chroma-card__overlay" />
+                    <div className="chroma-card__chroma" />
                   </div>
 
-                  {/* Info Area below photo */}
-                  <div className="p-7 sm:p-8 flex flex-col justify-between flex-1 bg-white border-t-2 border-[#10143A]/10 group-hover:bg-[#10143A] group-hover:text-white transition-colors duration-500">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-2xl sm:text-3xl font-extrabold font-space uppercase tracking-tight group-hover:text-white text-[#10143A] transition-colors duration-500">
-                          {founder.name}
-                        </h3>
-                        <Sparkles className="w-5 h-5 text-[#C5E838] opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  <div className="chroma-card__content">
+                    <div className="chroma-card__top">
+                      <span className="chroma-card__domain">{founder.domain}</span>
+                      <div className="chroma-card__icon">
+                        <Icon className="w-4 h-4" />
                       </div>
-
-                      <p className="text-xs font-mono font-extrabold tracking-widest text-[#10143A]/60 group-hover:text-[#C5E838] uppercase mb-4 transition-colors duration-500">
-                        {founder.role}
-                      </p>
-
-                      <p className="text-xs sm:text-sm font-jakarta text-[#10143A]/80 group-hover:text-slate-200 leading-relaxed font-medium transition-colors duration-500">
-                        {founder.bio}
-                      </p>
                     </div>
-
-                    <div className="mt-8 pt-4 border-t border-[#10143A]/10 group-hover:border-white/15 flex items-center justify-between text-[11px] font-mono font-extrabold uppercase text-[#10143A]/50 group-hover:text-slate-400 transition-colors duration-500">
-                      <span>PLUTO FOUNDER</span>
-                      <span>ORBIT GUILD</span>
+                    <div className="chroma-card__bottom">
+                      <h3 className="chroma-card__name">{founder.name}</h3>
+                      <p className="chroma-card__role">{founder.role}</p>
                     </div>
                   </div>
                 </div>
@@ -181,97 +263,74 @@ export const TeamSection: React.FC = () => {
           </div>
         </ScrollReveal>
 
-        {/* MEET THE TEAM Section Lowered with Generous Clearance */}
-        <div className="w-full max-w-7xl mx-auto border-t-2 border-[#10143A]/15 mt-24 sm:mt-36 pt-24">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6 mb-12">
-            <div>
-              <span className="text-xs font-mono font-extrabold tracking-widest text-[#10143A]/60 uppercase block mb-1">
-                GUILD TEAM MEMBERS
-              </span>
-              <h3 className="text-3xl sm:text-5xl font-extrabold font-space uppercase tracking-tight text-[#10143A]">
-                MEET THE TEAM
-              </h3>
-            </div>
+        {/* ─── MEET THE TEAM ─── */}
+        <ScrollReveal delay={200}>
+          <div className="meet-team-divider" />
 
-            {/* Dedicated Prev & Next Side Buttons */}
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                onClick={handleScrollLeft}
-                className="w-12 h-12 rounded-full border-2 border-[#10143A] bg-white text-[#10143A] flex items-center justify-center hover:bg-[#10143A] hover:text-white transition-all duration-300 shadow-md shrink-0 active:scale-95 cursor-pointer"
-                aria-label="Previous Team Members"
-              >
-                <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
-              </button>
-              <button
-                onClick={handleScrollRight}
-                className="w-12 h-12 rounded-full border-2 border-[#10143A] bg-[#10143A] text-white flex items-center justify-center hover:bg-[#0A0D28] transition-all duration-300 shadow-md shrink-0 active:scale-95 cursor-pointer"
-                aria-label="Next Team Members"
-              >
-                <ArrowRight className="w-5 h-5 stroke-[2.5]" />
-              </button>
-            </div>
+          <div className="mb-5">
+            <h3 className="meet-team-title">MEET THE TEAM</h3>
+            <p className="meet-team-subtitle">
+              Different skills. Different perspectives. One community.
+            </p>
           </div>
 
-          {/* Continuous Auto-Moving Cards Carousel with Pause on Hover */}
-          <div
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-            ref={scrollContainerRef}
-            className="w-full flex gap-5 sm:gap-6 overflow-x-auto pb-8 pt-2 scrollbar-none no-scrollbar select-none"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {TEAM_MEMBERS.map((member) => (
-              <div
-                key={member.id}
-                className="shrink-0 w-[210px] sm:w-[230px] rounded-2xl bg-white border-2 border-[#10143A]/10 overflow-hidden shadow-md hover:shadow-2xl hover:-translate-y-2 transition-all duration-500 flex flex-col justify-between group cursor-pointer"
+          <div className="meet-team-filters">
+            {filterOptions.map((option) => (
+              <button
+                key={option}
+                onClick={() => handleFilter(option)}
+                className={`meet-team-filter-btn${activeFilter === option ? ' meet-team-filter-btn--active' : ''}`}
               >
-                {/* Profile Photo Area */}
-                <div className="w-full h-36 sm:h-40 overflow-hidden bg-[#10143A] relative shrink-0">
-                  <img
-                    src={member.avatar}
-                    alt={member.name}
-                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500"
-                  />
-                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[9px] font-mono font-extrabold text-white uppercase tracking-widest">
-                    {member.specialty.split('&')[0]}
-                  </div>
-                </div>
-
-                {/* Information Area */}
-                <div className="p-4 flex flex-col justify-between flex-1 border-t border-[#10143A]/10">
-                  <div>
-                    <h4 className="text-sm sm:text-base font-extrabold font-space uppercase text-[#10143A] tracking-tight leading-snug">
-                      {member.name}
-                    </h4>
-
-                    <p className="text-[10px] font-mono font-bold text-[#10143A]/60 uppercase tracking-wider mt-0.5 mb-2">
-                      {member.role}
-                    </p>
-
-                    <p className="text-xs font-jakarta text-[#10143A]/80 leading-snug font-medium line-clamp-2">
-                      {member.bio}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 pt-2.5 border-t border-[#10143A]/10 flex items-center justify-between text-[9px] font-mono font-bold uppercase text-[#10143A]/50">
-                    <span>MEMBER</span>
-                    <span>PLUTO</span>
-                  </div>
-                </div>
-              </div>
+                {option}
+              </button>
             ))}
           </div>
-        </div>
 
-        {/* Bottom Orbit Signature */}
-        <div className="w-full max-w-5xl mx-auto flex flex-col items-center text-center mt-24 relative z-20 border-t-2 border-[#10143A]/15 pt-20">
-          <ScrollReveal delay={0}>
-            <p className="text-sm font-mono font-extrabold tracking-[0.3em] text-[#10143A]/60 uppercase">
-              PLUTO CREATIVE ORBIT — ALL MINDS UNITED
-            </p>
-          </ScrollReveal>
-        </div>
+          <div className="meet-team-carousel" ref={viewportRef}>
+            <button
+              className="meet-team-nav meet-team-nav--left"
+              onClick={scrollLeft}
+              disabled={!canScrollLeft}
+              aria-label="Scroll left"
+            >
+              <ChevronLeft />
+            </button>
 
+            <div className="meet-team-grid" ref={trackRef}>
+              {filteredMembers.map((member) => {
+                const isHovered = hoveredMemberName === member.name;
+                const isAnyHovered = hoveredMemberName !== null;
+
+                return (
+                  <div
+                    key={member.name}
+                    className={`team-card${isHovered ? ' team-card--active' : ''}${isAnyHovered && !isHovered ? ' team-card--dimmed' : ''}`}
+                    onMouseEnter={() => setHoveredMemberName(member.name)}
+                    onMouseLeave={() => setHoveredMemberName(null)}
+                  >
+                    <div className="team-card__image-wrap">
+                      <img src={member.avatar} alt={member.name} className="team-card__image" loading="lazy" />
+                      <div className="team-card__overlay" />
+                    </div>
+                    <div className="team-card__info">
+                      <h4 className="team-card__name">{member.name}</h4>
+                      <p className="team-card__role">{member.role}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              className="meet-team-nav meet-team-nav--right"
+              onClick={scrollRight}
+              disabled={!canScrollRight}
+              aria-label="Scroll right"
+            >
+              <ChevronRight />
+            </button>
+          </div>
+        </ScrollReveal>
       </div>
     </section>
   );

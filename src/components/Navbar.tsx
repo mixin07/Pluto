@@ -1,121 +1,267 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
+import { ThemeSwitcher } from './ui/ThemeSwitcher';
+import { MagneticButton } from './ui/MagneticButton';
+
+const NAV_LINKS = [
+  { label: 'SERVICES', id: 'services' },
+  { label: 'MISSION', id: 'mission' },
+  { label: 'WORK', id: 'work' },
+  { label: 'PEOPLE', id: 'people' },
+  { label: 'PROCESS', id: 'process' },
+  { label: 'PRICING', id: 'pricing' },
+] as const;
+
+const SECTION_IDS = ['contact', ...NAV_LINKS.map((l) => l.id)];
 
 export const Navbar: React.FC = () => {
   const [showNavbar, setShowNavbar] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('');
+  const { theme } = useTheme();
+  const contactBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
-      // Show navbar past the top space canvas threshold
-      const threshold = window.innerHeight * 0.75;
-      setShowNavbar(window.scrollY > threshold);
+      const sy = window.scrollY;
+      setShowNavbar(sy > window.innerHeight * 0.5);
+      setScrolled(sy > 60);
+
+      const reversed = [...SECTION_IDS];
+      for (const id of reversed) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) {
+          setActiveSection(id);
+          break;
+        }
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
-
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToSection = (id: string) => {
-    setMobileMenuOpen(false);
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  const scrollToSection = useCallback(
+    (id: string) => {
+      setMobileMenuOpen(false);
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    },
+    [],
+  );
 
-  const navLinks = [
-    { label: 'SERVICES', id: 'services' },
-    { label: 'MISSION', id: 'mission' },
-    { label: 'WORK', id: 'work' },
-    { label: 'PEOPLE', id: 'people' },
-    { label: 'PROCESS', id: 'process' },
-    { label: 'PRICING', id: 'pricing' },
-  ];
+  const isDark = theme !== 'orbit-light' && theme !== 'solar';
 
   return (
     <>
-      {/* Sticky Drop-down Navbar on Scroll */}
       <header
-        className={`fixed top-0 left-0 right-0 z-50 h-22 sm:h-24 bg-[#10143A]/98 backdrop-blur-xl border-b border-white/10 shadow-2xl transition-transform duration-500 ease-out ${
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-out ${
           showNavbar ? 'translate-y-0' : '-translate-y-full'
         }`}
       >
-        <div className="w-full max-w-[94rem] mx-auto h-full px-8 sm:px-16 md:px-20 flex items-center justify-between">
-          
-          {/* Brand Logo - Clean PLUTO (Moved slightly right for perfect visibility) */}
-          <button
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="text-white font-extrabold tracking-widest text-2xl sm:text-3xl font-space hover:text-[#C5E838] transition-colors group cursor-pointer shrink-0"
+        {/* Outer wrapper — holds glass bg + shimmer */}
+        <div
+          className="relative transition-all duration-500 ease-out"
+          style={{
+            backgroundColor: scrolled
+              ? isDark
+                ? 'rgba(10,12,20,0.82)'
+                : 'rgba(247,245,240,0.82)'
+              : isDark
+                ? 'rgba(10,12,20,0.35)'
+                : 'rgba(247,245,240,0.35)',
+            backdropFilter: scrolled ? 'blur(20px) saturate(1.2)' : 'blur(14px) saturate(1.1)',
+            WebkitBackdropFilter: scrolled ? 'blur(20px) saturate(1.2)' : 'blur(14px) saturate(1.1)',
+            borderBottom: scrolled
+              ? `1px solid ${isDark ? 'rgba(240,237,230,0.08)' : 'rgba(23,23,23,0.08)'}`
+              : '1px solid transparent',
+            boxShadow: scrolled
+              ? isDark
+                ? '0 1px 24px rgba(0,0,0,0.25), 0 0 48px rgba(86,150,199,0.04)'
+                : '0 1px 24px rgba(0,0,0,0.06), 0 0 48px rgba(195,74,54,0.03)'
+              : 'none',
+          }}
+        >
+          {/* Shimmer light — ambient moving blue glow */}
+          <div
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+            style={{ opacity: isDark ? 0.06 : 0.035 }}
+            aria-hidden
           >
-            <span className="drop-shadow-md">PLUTO</span>
-          </button>
-
-          {/* Bold High-Contrast Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-7 xl:gap-10">
-            {navLinks.map((link) => (
-              <button
-                key={link.label}
-                onClick={() => scrollToSection(link.id)}
-                className="text-xs sm:text-sm font-space font-extrabold tracking-widest text-slate-100 hover:text-[#C5E838] transition-colors uppercase cursor-pointer drop-shadow-sm"
-              >
-                {link.label}
-              </button>
-            ))}
-          </nav>
-
-          {/* Far Right Action Button: Bigger CONTACT US ↗ */}
-          <div className="hidden lg:flex items-center shrink-0">
-            <button
-              onClick={() => scrollToSection('contact')}
-              className="inline-flex items-center gap-4 px-8 py-3.5 sm:px-9 sm:py-4 rounded-full bg-white text-[#10143A] font-space font-extrabold text-xs sm:text-sm uppercase tracking-wider hover:bg-[#C5E838] hover:shadow-2xl transition-all duration-300 group cursor-pointer active:scale-95 shadow-xl"
-            >
-              <span>CONTACT US</span>
-              <div className="w-8 h-8 rounded-full bg-[#10143A] text-white flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-sm">
-                <ArrowUpRight className="w-4 h-4 text-white stroke-[2.5]" />
-              </div>
-            </button>
+            <div
+              className="absolute top-0 h-full w-1/3"
+              style={{
+                background:
+                  'radial-gradient(ellipse 100% 60% at 50% 50%, var(--accent) 0%, transparent 70%)',
+                filter: 'blur(32px)',
+                animation: 'nav-shimmer 10s ease-in-out infinite',
+              }}
+            />
           </div>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 text-white hover:text-[#C5E838] transition-colors"
-            aria-label="Toggle navigation menu"
-          >
-            {mobileMenuOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
-          </button>
+          {/* Dark radial glow behind nav — subtle blue accent */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: isDark
+                ? 'radial-gradient(ellipse 60% 120% at 50% 0%, rgba(86,150,199,0.04) 0%, transparent 70%)'
+                : 'radial-gradient(ellipse 60% 120% at 50% 0%, rgba(195,74,54,0.03) 0%, transparent 70%)',
+            }}
+            aria-hidden
+          />
 
+          {/* Inner content */}
+          <div className="h-14 sm:h-16 relative z-10">
+            <div className="w-full max-w-[85rem] mx-auto h-full px-6 sm:px-10 md:px-14 flex items-center justify-between">
+              {/* Logo */}
+              <button
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="font-sans font-semibold tracking-tight text-[1.5rem] cursor-pointer shrink-0 leading-none"
+              >
+                <span style={{ color: 'var(--text)' }}>pluto</span>
+                <span style={{ color: 'var(--accent)' }}>.</span>
+              </button>
+
+              {/* Desktop Nav */}
+              <nav className="hidden lg:flex items-center gap-7 xl:gap-9">
+                {NAV_LINKS.map((link) => {
+                  const isActive = activeSection === link.id;
+                  return (
+                    <button
+                      key={link.id}
+                      onClick={() => scrollToSection(link.id)}
+                      className={`nav-link text-[0.8125rem] font-space font-medium tracking-wide transition-colors duration-300 ${
+                        isActive ? 'nav-active' : ''
+                      }`}
+                      style={{
+                        color: isActive ? 'var(--accent)' : 'var(--text-muted)',
+                      }}
+                    >
+                      {link.label}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Right Side */}
+              <div className="hidden lg:flex items-center gap-3 shrink-0">
+                <ThemeSwitcher />
+                <MagneticButton strength={0.2}>
+                  <button
+                    ref={contactBtnRef}
+                    onClick={() => scrollToSection('contact')}
+                    className="nav-contact-btn"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.625rem',
+                      padding: '0.75rem 1.75rem',
+                      borderRadius: '100px',
+                      backgroundColor: 'var(--accent)',
+                      color: '#fff',
+                      fontFamily: "'Space Grotesk', sans-serif",
+                      fontWeight: 600,
+                      fontSize: '0.75rem',
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase' as const,
+                      border: 'none',
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap' as const,
+                      textDecoration: 'none',
+                      transition:
+                        'background-color 0.35s var(--ease-out-expo), transform 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo)',
+                    }}
+                  >
+                    <span>CONTACT</span>
+                    <div
+                      className="btn-arrow"
+                      style={{
+                        width: '1.25rem',
+                        height: '1.25rem',
+                        borderRadius: '50%',
+                        background: 'rgba(255,255,255,0.15)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transition:
+                          'background 0.35s var(--ease-out-expo), transform 0.35s var(--ease-out-expo)',
+                      }}
+                    >
+                      <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
+                    </div>
+                  </button>
+                </MagneticButton>
+              </div>
+
+              {/* Mobile Toggle */}
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="lg:hidden p-2 transition-colors cursor-pointer"
+                style={{ color: 'var(--text)' }}
+                aria-label="Toggle navigation menu"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
       {/* Mobile Drawer */}
       {showNavbar && mobileMenuOpen && (
-        <div className="fixed inset-0 z-40 bg-[#10143A]/98 backdrop-blur-2xl flex flex-col justify-center px-8 lg:hidden animate-fadeIn">
-          <div className="flex flex-col gap-6 text-center">
-            {navLinks.map((link) => (
+        <div
+          className="fixed inset-0 z-40 backdrop-blur-2xl flex flex-col justify-center items-center px-8 lg:hidden animate-fadeIn"
+          style={{ background: 'var(--bg)' }}
+        >
+          <div className="flex flex-col items-center gap-6 text-center">
+            <div className="font-sans font-semibold tracking-tight text-[1.875rem] leading-none mb-2">
+              <span style={{ color: 'var(--text)' }}>pluto</span>
+              <span style={{ color: 'var(--accent)' }}>.</span>
+            </div>
+            {NAV_LINKS.map((link) => (
               <button
-                key={link.label}
+                key={link.id}
                 onClick={() => scrollToSection(link.id)}
-                className="text-2xl sm:text-3xl font-space font-extrabold tracking-widest text-white hover:text-[#C5E838] uppercase cursor-pointer"
+                className="text-xl font-space font-semibold tracking-wide cursor-pointer transition-colors"
+                style={{
+                  color:
+                    activeSection === link.id ? 'var(--accent)' : 'var(--text)',
+                }}
               >
                 {link.label}
               </button>
             ))}
-            <div className="pt-6">
+            <div className="pt-6 flex flex-col items-center gap-4">
+              <ThemeSwitcher />
               <button
                 onClick={() => scrollToSection('contact')}
-                className="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-[#C5E838] text-[#10143A] font-space font-extrabold text-sm uppercase tracking-wider shadow-xl"
+                className="btn-primary"
               >
-                <span>CONTACT US</span>
-                <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                <span>CONTACT</span>
+                <div className="btn-arrow">
+                  <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
+                </div>
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Navbar hover styles — scoped to this component */}
+      <style>{`
+        .nav-contact-btn:hover {
+          background-color: var(--accent-hover) !important;
+          transform: translateY(-2px);
+          box-shadow: 0 8px 24px var(--glow);
+        }
+        .nav-contact-btn:hover .btn-arrow {
+          background: rgba(255,255,255,0.3);
+          transform: translate(1px, -1px) rotate(-15deg);
+        }
+      `}</style>
     </>
   );
 };
