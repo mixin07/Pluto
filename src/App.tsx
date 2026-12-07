@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { SplashCursor } from './components/ui/SplashCursor';
 import { Navbar } from './components/Navbar';
@@ -15,14 +15,6 @@ import { ContactSection } from './components/ContactSection';
 import { FooterSection } from './components/FooterSection';
 
 export function App() {
-  const [currentPlanet, setCurrentPlanet] = useState('SUN');
-  const [scrollProgress, setScrollProgress] = useState(0);
-
-  const handleSolarProgressUpdate = (progress: number, planetName: string) => {
-    setScrollProgress(progress);
-    setCurrentPlanet(planetName);
-  };
-
   return (
     <ThemeProvider>
       <SplashCursor />
@@ -31,7 +23,7 @@ export function App() {
         <Navbar />
 
         <main>
-          <SolarCanvasContainer onProgressUpdate={handleSolarProgressUpdate} />
+          <SolarCanvasContainer />
           <IntroSection />
           <LogoLoopSection />
           <ServicesSection />
