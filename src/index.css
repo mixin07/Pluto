@@ -292,7 +292,7 @@ html {
 
 html, body {
   width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   background-color: var(--bg);
   color: var(--text);

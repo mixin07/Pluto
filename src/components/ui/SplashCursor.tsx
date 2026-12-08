@@ -137,10 +137,12 @@ export function SplashCursor() {
     const onMouseLeave = () => { isInside = false; };
     const onMouseEnter = () => { isInside = true; };
 
-    const draw = () => {
+    const draw = (now: number) => {
       if (!isActive) return;
 
-      readThemeColors();
+      const dtMs = Math.min(Math.max(now - lastTime, 1), 50);
+      lastTime = now;
+      const frameScale = dtMs / 16.667;
 
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -148,7 +150,7 @@ export function SplashCursor() {
       ctx.clearRect(0, 0, w, h);
 
       // Lerp theme colors
-      const colorLerp = 0.04;
+      const colorLerp = Math.min(1, 0.04 * frameScale);
       curAccent = lerpColor(curAccent, tgtAccent, colorLerp);
       curSecondary = lerpColor(curSecondary, tgtSecondary, colorLerp);
       curTertiary = lerpColor(curTertiary, tgtTertiary, colorLerp);
@@ -156,8 +158,9 @@ export function SplashCursor() {
       palette[1] = curSecondary;
       palette[2] = curTertiary;
 
-      currentX += (targetX - currentX) * LERP;
-      currentY += (targetY - currentY) * LERP;
+      const posLerp = 1 - Math.pow(1 - LERP, frameScale);
+      currentX += (targetX - currentX) * posLerp;
+      currentY += (targetY - currentY) * posLerp;
 
       if (isInside || particles.length > 0) {
         const glowRadius = 130;
@@ -177,20 +180,20 @@ export function SplashCursor() {
         ctx.fill();
       }
 
-      const dt = 16;
+      const drag = Math.pow(0.97, frameScale);
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
-        p.life -= dt / p.maxLife;
+        p.life -= dtMs / p.maxLife;
 
         if (p.life <= 0) {
           particles.splice(i, 1);
           continue;
         }
 
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.97;
-        p.vy *= 0.97;
+        p.x += p.vx * frameScale;
+        p.y += p.vy * frameScale;
+        p.vx *= drag;
+        p.vy *= drag;
 
         const alpha = p.alpha * p.life * p.life;
         const size = p.size * (0.5 + p.life * 0.5);
@@ -222,6 +225,14 @@ export function SplashCursor() {
     curTertiary = [...tgtTertiary];
     rafId = requestAnimationFrame(draw);
 
+    const themeObserver = new MutationObserver(() => {
+      readThemeColors();
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
     const ro = new ResizeObserver(resize);
     ro.observe(document.documentElement);
 
@@ -232,6 +243,7 @@ export function SplashCursor() {
     return () => {
       isActive = false;
       cancelAnimationFrame(rafId);
+      themeObserver.disconnect();
       ro.disconnect();
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseleave', onMouseLeave);
